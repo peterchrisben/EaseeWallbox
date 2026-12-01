@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/EaseeVersion.php';
+
 /**
  * Easee Cloud (Splitter)
  * - Anmeldung, Token-Erneuerung (Refresh-Token ist nur einmal gültig, sonst neue Anmeldung)
@@ -107,6 +109,12 @@ class EaseeCloud extends IPSModule
         if ($this->GetToken() !== '' && $this->GetStatus() != 102) {
             $this->SetStatus(102);
         }
+    }
+
+    public function GetConfigurationForm()
+    {
+        $form = json_decode((string) file_get_contents(__DIR__ . '/form.json'), true);
+        return json_encode(EaseeVersion::Append(is_array($form) ? $form : []));
     }
 
     public function GetCompatibleParents(): string

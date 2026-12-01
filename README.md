@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 20, 25.11.2026)
+**Aktuelle Version:** 1.0 (Build 21, 02.12.2026)
 
 ## Warum Cloud?
 
@@ -96,6 +96,17 @@ Mit **„Messwerte für das NRG-Stack EMS bereitstellen“** (Bereich „NRG-Sta
 
 **Gesteuert wird die Wallbox darüber nicht** – das bleibt bei diesem Modul (Ziel-Ladeleistung). Das EMS bekommt dazu die Angabe „wird von einem anderen System geregelt“. Damit die Werte nie älter als 10 Minuten sind, fragt das Modul die Cloud bei eingeschaltetem Schalter spätestens alle 5 Minuten ab (kostet etwa eine Abfrage je 5 Minuten).
 
+## Schnittstelle für Steuerbausteine
+
+Ein Steuerbaustein (z. B. ein Modul, das die Wallbox mit einer übergeordneten Steuerung verbindet) kann die Wallbox-Instanz direkt ansprechen, ohne einzelne Variablen zu verknüpfen. Er wählt nur die Instanz aus und nutzt diese Funktionen (Typ `Wallbox`, Leistung in kW, Energie in kWh – unabhängig von der eingestellten Einheit):
+
+- `EASEE_ConnectorInfo` – unterstützte Typen und die Variablen, deren Änderung einen neuen Zustand bedeutet (Fahrzeug verbunden, Laden aktiv, Leistung, Zählerstand, Online)
+- `EASEE_ConnectorState` – Zustand aus den gespeicherten Werten (`connected`, `charging`, `power`, `energy`, `online`, `limit`, `enabled`); fragt die Cloud nie ab
+- `EASEE_ConnectorCommand` – `limit` (Ziel-Ladeleistung in kW) und `enable` (Laden erlaubt 1/0). Beides läuft über die Variablenaktion, Wächter, Schutzlogik und Phasenumschaltung greifen also wie bei einer Vorgabe von Hand. Ist das Modul ausgeschaltet, wird der Wert gemerkt und `false` zurückgegeben.
+- `EASEE_ConnectorLink` – nur Anzeige: Solange ein Baustein verknüpft ist, zeigt die Variable **„Gesteuert von“** „Name #ID“ (mehrere mit Komma). Gelöschte Bausteine entfernt das Modul beim Übernehmen und nach dem Symcon-Start.
+
+Verknüpft wird ausschließlich im Steuerbaustein; in der Wallbox-Instanz gibt es dafür keine Einstellung.
+
 ## Regelmodus
 
 **Beim ersten Verbinden** sendet das Modul nichts an die Wallbox. Es übernimmt den aktuellen Strom der Wallbox als „Ziel-Ladeleistung (Tp)“ (z. B. 16 A × 3 Phasen → 11,04 kW). Erst wenn du oder Loxone eine Vorgabe setzt, regelt das Modul.
@@ -168,6 +179,10 @@ EASEE_SetChargerPhaseModeAuto(int $InstanzID);
 EASEE_Reboot(int $InstanzID);
 EASEE_GetCalculation(int $InstanzID);                      // Text: was würde gesendet
 EASEE_GetFunctions(int $InstanzID);                        // Messwerte für das NRG-Stack EMS (leer, wenn aus)
+EASEE_ConnectorInfo(int $InstanzID);                       // Schnittstelle für Steuerbausteine (JSON)
+EASEE_ConnectorState(int $InstanzID, string $Type);        // Zustand für „Wallbox“ (JSON, kW/kWh)
+EASEE_ConnectorCommand(int $InstanzID, string $Type, string $Command, float $Value); // „limit“ kW / „enable“ 1/0
+EASEE_ConnectorLink(int $InstanzID, string $Type, int $ControllerID, bool $Linked);  // nur Anzeige „Gesteuert von“
 EASEECLOUD_TestConnection(int $InstanzID);
 EASEECLOUD_ReconnectPush(int $InstanzID);
 ```
@@ -183,6 +198,8 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 6. Erst dann mit der übergeordneten Regelung (z. B. Loxone) verbinden.
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
+
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „EaseeWallbox 1.0 (Build 21) vom 02.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 

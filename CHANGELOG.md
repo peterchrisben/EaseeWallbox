@@ -2,6 +2,16 @@
 
 ## Version 1.0
 
+### Build 21 (02.12.2026)
+
+#### Neu
+- **Installierte Version im Formular:** Ganz unten in den Formularen von Easee Wallbox und Easee Cloud steht jetzt z. B. „EaseeWallbox 1.0 (Build 21) vom 02.12.2026“ – gelesen aus der installierten library.json.
+- **Schnittstelle für Steuerbausteine** (Typ „Wallbox“): `EASEE_ConnectorInfo`, `EASEE_ConnectorState`, `EASEE_ConnectorCommand` (`limit` in kW, `enable` 1/0 – über die Variablenaktion, Wächter und Schutzlogik greifen), `EASEE_ConnectorLink` (nur Anzeige). Zustand nur aus gespeicherten Werten, keine Cloud-Abfrage; Leistung immer in kW, Energie in kWh.
+- Variable **„Gesteuert von“** – nur solange ein Steuerbaustein verknüpft ist; gelöschte Bausteine werden beim Übernehmen und nach dem Symcon-Start entfernt.
+
+#### Dokumentation
+- README: Abschnitt „Schnittstelle für Steuerbausteine“, neue Funktionen, Hinweis auf die Versionszeile.
+
 ### Build 20 (25.11.2026)
 
 #### Behoben

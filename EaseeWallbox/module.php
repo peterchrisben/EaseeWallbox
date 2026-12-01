@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/EaseeCalc.php';
 require_once __DIR__ . '/../libs/EaseeEMS.php'; // EMS: Schnittstelle für Energiemanager
+require_once __DIR__ . '/../libs/EaseeConnector.php'; // Connector: Schnittstelle für Steuerbausteine
+require_once __DIR__ . '/../libs/EaseeVersion.php';
 
 /**
  * Easee Wallbox (Gerät)
@@ -15,6 +17,7 @@ require_once __DIR__ . '/../libs/EaseeEMS.php'; // EMS: Schnittstelle für Energ
 class EaseeWallbox extends IPSModule
 {
     use EaseeEMS; // EMS: Schnittstelle für Energiemanager (libs/EaseeEMS.php)
+    use EaseeConnector; // Connector: Schnittstelle für Steuerbausteine (libs/EaseeConnector.php)
 
     private const TO_PARENT = '{2B9E74AC-9022-4EC7-B69F-1DAA196FCFF2}';
     private const SPLITTER = '{5FD11832-BF89-40A8-B49B-405783EEB6B5}';
@@ -78,6 +81,7 @@ class EaseeWallbox extends IPSModule
         $this->RegisterPropertyBoolean('LogPhaseSwitch', true);
 
         $this->EmsCreate(); // EMS: Schnittstelle für Energiemanager
+        $this->ConnectorCreate(); // Connector: Schnittstelle für Steuerbausteine
 
         // Schutzlogik (nur ControlMode 1)
         $this->RegisterPropertyInteger('StartDelay', 60);
@@ -135,6 +139,7 @@ class EaseeWallbox extends IPSModule
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
         }
+        $this->ConnectorRefreshLinks(); // Connector: gelöschte Bausteine entfernen (auch nach dem Symcon-Start)
 
         if (!$this->ReadPropertyBoolean('ModuleActive')) {
             $this->SwitchOff();
@@ -330,7 +335,7 @@ class EaseeWallbox extends IPSModule
             }
         }
         unset($element);
-        return json_encode($form);
+        return json_encode(EaseeVersion::Append($form));
     }
 
     // ---------------------------------------------------------------------
@@ -344,6 +349,32 @@ class EaseeWallbox extends IPSModule
     public function GetFunctions(): array
     {
         return $this->EmsFunctions();
+    }
+
+    // Connector: Schnittstelle für Steuerbausteine (Typ „Wallbox“, Leistung kW, Energie kWh)
+
+    /** Selbstauskunft: unterstützte Typen und beobachtete Variablen (JSON). */
+    public function ConnectorInfo(): string
+    {
+        return $this->ConnectorInfoJson();
+    }
+
+    /** Zustand für einen Typ (JSON) – nur gespeicherte Werte, keine Cloud-Abfrage. */
+    public function ConnectorState(string $Type): string
+    {
+        return $this->ConnectorStateJson($Type);
+    }
+
+    /** Befehl „limit“ (kW) oder „enable“ (1/0) über die Variablenaktion; false = nicht ausgeführt. */
+    public function ConnectorCommand(string $Type, string $Command, float $Value): bool
+    {
+        return $this->ConnectorRun($Type, $Command, $Value);
+    }
+
+    /** Nur Anzeige: welcher Baustein die Wallbox steuert (Variable „Gesteuert von“). */
+    public function ConnectorLink(string $Type, int $ControllerID, bool $Linked): bool
+    {
+        return $this->ConnectorSetLink($Type, $ControllerID, $Linked);
     }
 
     /** Ladeleistung in der eingestellten Einheit (kW oder W) vorgeben. */
