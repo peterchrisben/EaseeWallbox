@@ -2,6 +2,20 @@
 
 ## Version 1.0
 
+### Build 22 (03.12.2026)
+
+#### Neu
+- **Variablen auswählen:** Neuer Bereich mit einer Liste der 21 wählbaren Variablen (Phasenwahl, Energie Ladevorgang, Aktive Phasen, Ströme, Spannungen, Vorgaben an die Wallbox, Wallbox-Einstellungen, Fehlercode, Firmware). Standard: alle angehakt – bestehende Installationen bleiben unverändert. Ohne Haken wird die Variable beim Übernehmen gelöscht.
+- Archiv-Schutz: archivierte Variablen bleiben angelegt („wird archiviert – bleibt“).
+- „Benötigt für“: Variablen, die eine eingeschaltete Funktion braucht, bleiben angelegt (Aktive Phasen für das NRG-Stack EMS).
+- Knöpfe „Alle anhaken“ / „Alle Häkchen entfernen“ (`EASEE_SelectAllVariables`).
+
+#### Geändert
+- Werte abgewählter Variablen merkt sich das Modul intern; Wächter, Phasenumschaltung, NRG-Stack EMS und Schnittstelle für Steuerbausteine arbeiten unverändert. Die Phasenwahl wird zusätzlich dauerhaft gespeichert.
+
+#### Dokumentation
+- README: Abschnitt „Variablen auswählen“.
+
 ### Build 21 (02.12.2026)
 
 #### Neu

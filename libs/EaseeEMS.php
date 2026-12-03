@@ -96,7 +96,7 @@ trait EaseeEMS
             'manufacturer'      => 'easee',
             'duplicateOf'       => null
         ];
-        $phases = (int) $this->GetValue('ActivePhases');
+        $phases = (int) $this->Val('ActivePhases', 0);
         if (in_array($phases, [1, 3], true)) {
             $entry['phases'] = $phases;
         }

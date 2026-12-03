@@ -6,6 +6,7 @@ require_once __DIR__ . '/../libs/EaseeCalc.php';
 require_once __DIR__ . '/../libs/EaseeEMS.php'; // EMS: Schnittstelle für Energiemanager
 require_once __DIR__ . '/../libs/EaseeConnector.php'; // Connector: Schnittstelle für Steuerbausteine
 require_once __DIR__ . '/../libs/EaseeVersion.php';
+require_once __DIR__ . '/../libs/EaseeSelection.php'; // Variablen auswählen
 
 /**
  * Easee Wallbox (Gerät)
@@ -18,6 +19,7 @@ class EaseeWallbox extends IPSModule
 {
     use EaseeEMS; // EMS: Schnittstelle für Energiemanager (libs/EaseeEMS.php)
     use EaseeConnector; // Connector: Schnittstelle für Steuerbausteine (libs/EaseeConnector.php)
+    use EaseeSelection; // Variablen auswählen (libs/EaseeSelection.php)
 
     private const TO_PARENT = '{2B9E74AC-9022-4EC7-B69F-1DAA196FCFF2}';
     private const SPLITTER = '{5FD11832-BF89-40A8-B49B-405783EEB6B5}';
@@ -82,6 +84,8 @@ class EaseeWallbox extends IPSModule
 
         $this->EmsCreate(); // EMS: Schnittstelle für Energiemanager
         $this->ConnectorCreate(); // Connector: Schnittstelle für Steuerbausteine
+        $this->RegisterPropertyString('VariableSelection', '[]'); // Variablen auswählen
+        $this->RegisterAttributeInteger('PhaseSelectionKept', 0);
 
         // Schutzlogik (nur ControlMode 1)
         $this->RegisterPropertyInteger('StartDelay', 60);
@@ -184,7 +188,7 @@ class EaseeWallbox extends IPSModule
                 case 'ChargingAllowed':
                 case 'PhaseSelection':
                     // Vorgabe merken, aber nichts senden – greift beim Wiedereinschalten
-                    $this->SetValue($Ident, $Ident === 'TargetPower' ? max(0.0, (float) $Value) : ($Ident === 'PhaseSelection' ? (int) $Value : (bool) $Value));
+                    $this->Put($Ident, $Ident === 'TargetPower' ? max(0.0, (float) $Value) : ($Ident === 'PhaseSelection' ? (int) $Value : (bool) $Value));
                     if ($Ident === 'TargetPower') {
                         $this->WriteAttributeBoolean('TargetKnown', true);
                     }
@@ -214,7 +218,7 @@ class EaseeWallbox extends IPSModule
                 if (!array_key_exists($value, EaseeCalc::PHASE_SELECTION)) {
                     throw new Exception('Ungültige Phasenwahl: ' . $value);
                 }
-                $this->SetValue('PhaseSelection', $value);
+                $this->Put('PhaseSelection', $value);
                 $this->Evaluate(false);
                 break;
             case 'ChargerEnabled':
@@ -225,7 +229,7 @@ class EaseeWallbox extends IPSModule
                     $this->TrySend();
                 }
                 if ($this->Command('POST', '/api/chargers/' . $this->ChargerID() . '/settings', ['enabled' => (bool) $Value], 'Wallbox ' . ($Value ? 'ein' : 'aus'))) {
-                    $this->SetValue('ChargerEnabled', (bool) $Value);
+                    $this->Put('ChargerEnabled', (bool) $Value);
                     if ((bool) $Value) {
                         $this->AfterWakeUp('Wallbox eingeschaltet');
                     }
@@ -233,7 +237,7 @@ class EaseeWallbox extends IPSModule
                 break;
             case 'CableLockPermanent':
                 if ($this->Command('POST', '/api/chargers/' . $this->ChargerID() . '/commands/lock_state', ['state' => (bool) $Value], 'Kabel dauerhaft ' . ($Value ? 'verriegeln' : 'entriegeln'))) {
-                    $this->SetValue('CableLockPermanent', (bool) $Value);
+                    $this->Put('CableLockPermanent', (bool) $Value);
                 }
                 break;
 
@@ -335,6 +339,7 @@ class EaseeWallbox extends IPSModule
             }
         }
         unset($element);
+        $form = $this->SelectionForm($form); // Variablen auswählen: Liste füllen
         return json_encode(EaseeVersion::Append($form));
     }
 
@@ -349,6 +354,12 @@ class EaseeWallbox extends IPSModule
     public function GetFunctions(): array
     {
         return $this->EmsFunctions();
+    }
+
+    /** Formular: alle wählbaren Variablen an- oder abhaken (wirksam nach „Änderungen übernehmen“). */
+    public function SelectAllVariables(bool $Show): void
+    {
+        $this->SelectAll($Show);
     }
 
     // Connector: Schnittstelle für Steuerbausteine (Typ „Wallbox“, Leistung kW, Energie kWh)
@@ -419,7 +430,7 @@ class EaseeWallbox extends IPSModule
     {
         $ok = $this->Command('POST', '/api/chargers/' . $this->ChargerID() . '/settings', ['phaseMode' => 2], 'Phasenmodus Automatisch');
         if ($ok) {
-            $this->SetValue('ChargerPhaseMode', 2);
+            $this->Put('ChargerPhaseMode', 2);
         }
         return $ok;
     }
@@ -477,54 +488,44 @@ class EaseeWallbox extends IPSModule
         $this->EnableAction('TargetPower');
         $this->RegisterVariableBoolean('ChargingAllowed', $this->VarName('ChargingAllowed'), ['PRESENTATION' => VARIABLE_PRESENTATION_SWITCH], 2);
         $this->EnableAction('ChargingAllowed');
-        $this->RegisterVariableInteger('PhaseSelection', 'Phasenwahl', $this->Enum(EaseeCalc::PHASE_SELECTION), 3);
-        $this->EnableAction('PhaseSelection');
+        $this->OptVar('Integer', 'PhaseSelection', 'Phasenwahl', $this->Enum(EaseeCalc::PHASE_SELECTION), 3, true);
 
         // Zustand
         $this->RegisterVariableInteger('Status', 'Status', $this->EnumDisplay(EaseeCalc::OP_MODES), 10);
         $this->RegisterVariableBoolean('VehicleConnected', $this->VarName('VehicleConnected'), $this->BoolDisplay('Getrennt', 'Verbunden'), 11);
         $this->RegisterVariableBoolean('Charging', $this->VarName('Charging'), $this->BoolDisplay('Lädt nicht', 'Lädt'), 12);
         $this->RegisterVariableFloat('Power', $this->VarName('Power'), $this->Value($unit, $digits), 13);
-        $this->RegisterVariableFloat('SessionEnergy', 'Energie Ladevorgang', $this->Value(' kWh', 2), 14);
+        $this->OptVar('Float', 'SessionEnergy', 'Energie Ladevorgang', $this->Value(' kWh', 2), 14);
         $this->RegisterVariableFloat('LifetimeEnergy', $this->VarName('LifetimeEnergy'), $this->Value(' kWh', 2), 15);
 
         // Elektrisch
-        $this->RegisterVariableInteger('ActivePhases', 'Aktive Phasen', $this->Value('', 0), 20);
-        $this->RegisterVariableFloat('CurrentL1', 'Strom L1', $this->Value(' A', 1), 21);
-        $this->RegisterVariableFloat('CurrentL2', 'Strom L2', $this->Value(' A', 1), 22);
-        $this->RegisterVariableFloat('CurrentL3', 'Strom L3', $this->Value(' A', 1), 23);
-        if ($this->ReadPropertyInteger('GridType') === 0) {
-            $this->RegisterVariableFloat('CurrentN', 'Strom N', $this->Value(' A', 1), 25);
-            // Build 12: Spannung je Phase (N–L1/L2/L3, Observation 194/195/196)
-            $this->RegisterVariableFloat('VoltageL1', 'Spannung L1', $this->Value(' V', 1), 26);
-            $this->RegisterVariableFloat('VoltageL2', 'Spannung L2', $this->Value(' V', 1), 27);
-            $this->RegisterVariableFloat('VoltageL3', 'Spannung L3', $this->Value(' V', 1), 28);
-        } else {
-            $this->UnregisterVariable('CurrentN');
-            $this->UnregisterVariable('VoltageL1');
-            $this->UnregisterVariable('VoltageL2');
-            $this->UnregisterVariable('VoltageL3');
-        }
-        $this->RegisterVariableFloat('Voltage', 'Spannung', $this->Value(' V', 0), 24);
+        $this->OptVar('Integer', 'ActivePhases', 'Aktive Phasen', $this->Value('', 0), 20);
+        $this->OptVar('Float', 'CurrentL1', 'Strom L1', $this->Value(' A', 1), 21);
+        $this->OptVar('Float', 'CurrentL2', 'Strom L2', $this->Value(' A', 1), 22);
+        $this->OptVar('Float', 'CurrentL3', 'Strom L3', $this->Value(' A', 1), 23);
+        // CurrentN und Spannung je Phase (N–L1/L2/L3, Observation 194/195/196) nur bei 3 Phasen + N + PE – siehe OptAvailable()
+        $this->OptVar('Float', 'CurrentN', 'Strom N', $this->Value(' A', 1), 25);
+        $this->OptVar('Float', 'VoltageL1', 'Spannung L1', $this->Value(' V', 1), 26);
+        $this->OptVar('Float', 'VoltageL2', 'Spannung L2', $this->Value(' V', 1), 27);
+        $this->OptVar('Float', 'VoltageL3', 'Spannung L3', $this->Value(' V', 1), 28);
+        $this->OptVar('Float', 'Voltage', 'Spannung', $this->Value(' V', 0), 24);
 
         // Vorgabe an die Wallbox
-        $this->RegisterVariableFloat('SetCurrent', 'Vorgegebener Strom', $this->Value(' A', 1), 30);
-        $this->RegisterVariableInteger('SetPhases', 'Vorgegebene Phasen', $this->Value('', 0), 31);
-        $this->RegisterVariableInteger('ReasonNoCurrent', 'Strombegrenzung (Easee)', $this->EnumDisplay(EaseeCalc::REASONS), 32);
-        $this->RegisterVariableFloat('ChargerCurrent', 'Ladestrom-Freigabe der Wallbox', $this->Value(' A', 1), 33);
+        $this->OptVar('Float', 'SetCurrent', 'Vorgegebener Strom', $this->Value(' A', 1), 30);
+        $this->OptVar('Integer', 'SetPhases', 'Vorgegebene Phasen', $this->Value('', 0), 31);
+        $this->OptVar('Integer', 'ReasonNoCurrent', 'Strombegrenzung (Easee)', $this->EnumDisplay(EaseeCalc::REASONS), 32);
+        $this->OptVar('Float', 'ChargerCurrent', 'Ladestrom-Freigabe der Wallbox', $this->Value(' A', 1), 33);
 
         // Wallbox-Einstellungen
-        $this->RegisterVariableBoolean('ChargerEnabled', 'Wallbox eingeschaltet', ['PRESENTATION' => VARIABLE_PRESENTATION_SWITCH], 40);
-        $this->EnableAction('ChargerEnabled');
-        $this->RegisterVariableBoolean('CableLockPermanent', 'Kabel dauerhaft verriegeln', ['PRESENTATION' => VARIABLE_PRESENTATION_SWITCH], 41);
-        $this->EnableAction('CableLockPermanent');
-        $this->RegisterVariableBoolean('CableLocked', 'Kabel verriegelt', $this->BoolDisplay('Nein', 'Ja'), 42);
-        $this->RegisterVariableInteger('ChargerPhaseMode', 'Phasenmodus Wallbox', $this->EnumDisplay(EaseeCalc::CHARGER_PHASE_MODES), 43);
+        $this->OptVar('Boolean', 'ChargerEnabled', 'Wallbox eingeschaltet', ['PRESENTATION' => VARIABLE_PRESENTATION_SWITCH], 40, true);
+        $this->OptVar('Boolean', 'CableLockPermanent', 'Kabel dauerhaft verriegeln', ['PRESENTATION' => VARIABLE_PRESENTATION_SWITCH], 41, true);
+        $this->OptVar('Boolean', 'CableLocked', 'Kabel verriegelt', $this->BoolDisplay('Nein', 'Ja'), 42);
+        $this->OptVar('Integer', 'ChargerPhaseMode', 'Phasenmodus Wallbox', $this->EnumDisplay(EaseeCalc::CHARGER_PHASE_MODES), 43);
 
         // Diagnose
         $this->RegisterVariableBoolean('Online', 'Online', $this->BoolDisplay('Offline', 'Online'), 50);
-        $this->RegisterVariableInteger('ErrorCode', 'Fehlercode', $this->Value('', 0), 51);
-        $this->RegisterVariableInteger('Firmware', 'Firmware', $this->Value('', 0), 52);
+        $this->OptVar('Integer', 'ErrorCode', 'Fehlercode', $this->Value('', 0), 51);
+        $this->OptVar('Integer', 'Firmware', 'Firmware', $this->Value('', 0), 52);
         $this->RegisterVariableInteger('LastUpdate', 'Letzte Aktualisierung', '~UnixTimestamp', 53);
         $this->RegisterVariableString('LastCommand', 'Letzter Befehl', '', 54);
 
@@ -560,7 +561,7 @@ class EaseeWallbox extends IPSModule
 
         if (!$this->ReadAttributeBoolean('Initialized')) {
             $this->SetValue('ChargingAllowed', true);
-            $this->SetValue('PhaseSelection', 0);
+            $this->Put('PhaseSelection', 0);
             $this->WriteAttributeBoolean('Initialized', true);
         }
     }
@@ -737,6 +738,10 @@ class EaseeWallbox extends IPSModule
 
     private function SetIfChanged(string $ident, $value): void
     {
+        $this->Remember($ident, $value); // Variablen auswählen: Wert auch ohne Variable merken
+        if (!@$this->GetIDForIdent($ident)) {
+            return; // abgewählt
+        }
         if ($this->GetValue($ident) !== $value) {
             $this->SetValue($ident, $value);
         }
@@ -849,8 +854,8 @@ class EaseeWallbox extends IPSModule
         if ($this->ReadAttributeInteger('CircuitID') === 0) {
             return;
         }
-        $auto = (int) $this->GetValue('PhaseSelection') === 0;
-        $mode = (int) $this->GetValue('ChargerPhaseMode');
+        $auto = (int) $this->Val('PhaseSelection', 0) === 0;
+        $mode = (int) $this->Val('ChargerPhaseMode', 0);
         $status = ($auto && $mode !== 2 && $mode !== 0) ? 203 : 102;
         if ($this->GetStatus() !== $status) {
             $this->SetStatus($status);
@@ -1050,7 +1055,7 @@ class EaseeWallbox extends IPSModule
                 if ($id === 111) {
                     $this->SetIfChanged('SetCurrent', round((float) $value, 1));
                 }
-                if (isset($amps[112], $amps[113]) && (float) $this->GetValue('SetCurrent') > 0) {
+                if (isset($amps[112], $amps[113]) && (float) $this->Val('SetCurrent', 0.0) > 0) {
                     $this->SetIfChanged('SetPhases', ($amps[112] > 0 || $amps[113] > 0) ? 3 : 1);
                 }
                 if (!$this->ReadAttributeBoolean('TargetKnown') && $this->ReadAttributeInteger('CircuitID') > 0) {
@@ -1070,7 +1075,7 @@ class EaseeWallbox extends IPSModule
                 break;
             case 31:
                 $enabled = EaseeCalc::ToBool($value);
-                $wasEnabled = (bool) $this->GetValue('ChargerEnabled');
+                $wasEnabled = (bool) $this->Val('ChargerEnabled', $enabled);
                 $this->SetIfChanged('ChargerEnabled', $enabled);
                 if ($enabled && !$wasEnabled) {
                     // Wallbox wurde eingeschaltet (App, Taster, Skript …) -> Vorgabe sofort erneut senden
@@ -1119,7 +1124,7 @@ class EaseeWallbox extends IPSModule
             'Rounding'       => $this->ReadPropertyInteger('Rounding'),
             'UnderMinimum'   => $this->ReadPropertyInteger('UnderMinimum'),
             'GapMode'        => $this->ReadPropertyInteger('GapMode'),
-            'PhaseSelection' => $forcePhases ?? (int) $this->GetValue('PhaseSelection')
+            'PhaseSelection' => $forcePhases ?? (int) $this->Val('PhaseSelection', 0)
         ];
     }
 
@@ -1422,8 +1427,8 @@ class EaseeWallbox extends IPSModule
             $this->SetBuffer('ResumeCount', '0');
             return false;
         }
-        $limit = (float) $this->GetValue('ChargerCurrent');
-        $halted = (int) $this->GetValue('ReasonNoCurrent') === 52
+        $limit = (float) $this->Val('ChargerCurrent', 0.0);
+        $halted = (int) $this->Val('ReasonNoCurrent', 0) === 52
             || ($this->GetBuffer('ChargerCurrentKnown') === '1' && $limit < (float) $this->ReadPropertyInteger('MinCurrent'));
         if (!$halted) {
             $this->SetBuffer('ResumeCount', '0');
@@ -1439,7 +1444,7 @@ class EaseeWallbox extends IPSModule
         }
         $this->SetBuffer('ResumeTime', (string) $now);
         $this->SetBuffer('ResumeCount', (string) ($count + 1));
-        $this->SendDebug('Wächter', sprintf('Wallbox ist angehalten (Ladestrom-Freigabe %.1f A, Grund %d) → fortsetzen (Versuch %d)', $limit, (int) $this->GetValue('ReasonNoCurrent'), $count + 1), 0);
+        $this->SendDebug('Wächter', sprintf('Wallbox ist angehalten (Ladestrom-Freigabe %.1f A, Grund %d) → fortsetzen (Versuch %d)', $limit, (int) $this->Val('ReasonNoCurrent', 0), $count + 1), 0);
         $this->SetTimerInterval('TimerResume', 1000);
         return true;
     }

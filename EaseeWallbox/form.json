@@ -379,6 +379,78 @@
                     "caption": "Zeigt das Modul die Leistung in kW an, kommt die Variable „Ladeleistung (W)“ dazu. Solange der Schalter an ist, fragt das Modul die Cloud spätestens alle 5 Minuten ab, damit die Werte nie älter als 10 Minuten sind."
                 }
             ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "VariablePanel",
+            "caption": "Variablen auswählen",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Angehakte Variablen werden angelegt. Ohne Haken wird die Variable beim Übernehmen gelöscht – außer sie wird archiviert oder eine eingeschaltete Funktion braucht sie (Spalte „Hinweis“). Die wichtigsten Variablen (Vorgabe, Zustand, Leistung, Zählerstand, Status, Online) sind immer da und stehen nicht in der Liste."
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Button",
+                            "caption": "Alle anhaken",
+                            "onClick": "EASEE_SelectAllVariables($id, true);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Alle Häkchen entfernen",
+                            "onClick": "EASEE_SelectAllVariables($id, false);"
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "VariableSelection",
+                    "caption": "Wählbare Variablen",
+                    "rowCount": 12,
+                    "add": false,
+                    "delete": false,
+                    "loadValuesFromConfiguration": false,
+                    "columns": [
+                        {
+                            "caption": "Anlegen",
+                            "name": "Show",
+                            "width": "90px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Variable",
+                            "name": "Name",
+                            "width": "260px",
+                            "add": ""
+                        },
+                        {
+                            "caption": "Wert",
+                            "name": "Value",
+                            "width": "200px",
+                            "add": ""
+                        },
+                        {
+                            "caption": "Hinweis",
+                            "name": "Note",
+                            "width": "auto",
+                            "add": ""
+                        },
+                        {
+                            "caption": "Ident",
+                            "name": "Ident",
+                            "width": "170px",
+                            "add": "",
+                            "save": true
+                        }
+                    ],
+                    "values": []
+                }
+            ]
         }
     ],
     "actions": [

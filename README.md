@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 21, 02.12.2026)
+**Aktuelle Version:** 1.0 (Build 22, 03.12.2026)
 
 ## Warum Cloud?
 
@@ -96,6 +96,16 @@ Mit **„Messwerte für das NRG-Stack EMS bereitstellen“** (Bereich „NRG-Sta
 
 **Gesteuert wird die Wallbox darüber nicht** – das bleibt bei diesem Modul (Ziel-Ladeleistung). Das EMS bekommt dazu die Angabe „wird von einem anderen System geregelt“. Damit die Werte nie älter als 10 Minuten sind, fragt das Modul die Cloud bei eingeschaltetem Schalter spätestens alle 5 Minuten ab (kostet etwa eine Abfrage je 5 Minuten).
 
+## Variablen auswählen
+
+Im Bereich **„Variablen auswählen“** lassen sich Variablen abwählen, die man nicht braucht (z. B. Spannungen, Ströme je Phase, Firmware). Standard: alle angehakt – wer nichts ändert, behält alles wie bisher.
+
+- Ohne Haken wird die Variable beim Übernehmen **gelöscht**. Wieder anhaken legt sie neu an (mit dem zuletzt bekannten Wert, aber neuer ID).
+- **Archivierte Variablen bleiben** und sind in der Liste mit „wird archiviert – bleibt“ markiert. Zum Entfernen zuerst die Archivierung ausschalten.
+- **Benötigt eine eingeschaltete Funktion eine Variable**, bleibt sie ebenfalls (Hinweis „benötigt für …“), z. B. „Aktive Phasen“ für das NRG-Stack EMS.
+- Nicht in der Liste und immer vorhanden: Ziel-Ladeleistung, Laden erlaubt, Fahrzeug verbunden, Laden aktiv, Aktuelle Ladeleistung, Zählerstand, Status, Online, Letzte Aktualisierung, Letzter Befehl.
+- Die Regelung arbeitet unverändert: Werte abgewählter Variablen merkt sich das Modul intern. Die Phasenwahl bleibt auch ohne Variable erhalten und lässt sich per `RequestAction` weiter setzen.
+
 ## Schnittstelle für Steuerbausteine
 
 Ein Steuerbaustein (z. B. ein Modul, das die Wallbox mit einer übergeordneten Steuerung verbindet) kann die Wallbox-Instanz direkt ansprechen, ohne einzelne Variablen zu verknüpfen. Er wählt nur die Instanz aus und nutzt diese Funktionen (Typ `Wallbox`, Leistung in kW, Energie in kWh – unabhängig von der eingestellten Einheit):
@@ -179,6 +189,7 @@ EASEE_SetChargerPhaseModeAuto(int $InstanzID);
 EASEE_Reboot(int $InstanzID);
 EASEE_GetCalculation(int $InstanzID);                      // Text: was würde gesendet
 EASEE_GetFunctions(int $InstanzID);                        // Messwerte für das NRG-Stack EMS (leer, wenn aus)
+EASEE_SelectAllVariables(int $InstanzID, bool $Show);      // Formular: alle wählbaren Variablen an-/abhaken
 EASEE_ConnectorInfo(int $InstanzID);                       // Schnittstelle für Steuerbausteine (JSON)
 EASEE_ConnectorState(int $InstanzID, string $Type);        // Zustand für „Wallbox“ (JSON, kW/kWh)
 EASEE_ConnectorCommand(int $InstanzID, string $Type, string $Command, float $Value); // „limit“ kW / „enable“ 1/0
