@@ -48,6 +48,7 @@ class EaseeCloud extends IPSModule
         $this->RegisterAttributeInteger('PushDownSince', 0);   // 0 = verbunden bzw. noch nie versucht
         $this->RegisterAttributeInteger('PushFailures', 0);    // fehlgeschlagene Versuche seit der letzten Verbindung
         $this->RegisterAttributeBoolean('PushAlarm', false);   // Fehlermeldung für diesen Ausfall schon geschrieben
+        $this->RegisterAttributeBoolean('PushOutage', false);  // Verbindungsfehler im Log (eigener oder vom WebSocket Client) → grüne Meldung beim Wiederverbinden
 
         $this->RegisterTimer('TokenTimer', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TokenTimer", 0);');
         $this->RegisterTimer('PushConnect', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "PushConnect", 0);');
@@ -135,6 +136,10 @@ class EaseeCloud extends IPSModule
                 break;
             case IM_CHANGESTATUS:
                 if ($SenderID == $this->GetParentID()) {
+                    if ((int) $Data[0] >= IS_EBASE) {
+                        // WebSocket Client im Fehlerzustand – Symcon meldet das selbst im Log → später grüne Meldung
+                        $this->MarkPushOutage();
+                    }
                     if ((int) $Data[0] == IS_ACTIVE) {
                         if ($this->GetBuffer('HandshakePending') === '1') {
                             $this->SetTimerInterval('PushHandshake', 500);
@@ -742,6 +747,7 @@ class EaseeCloud extends IPSModule
             $last !== '' ? ' Letzter Fehler: ' . $last : ''
         );
         $this->LogMessage($text, KL_ERROR);
+        $this->MarkPushOutage();
         $this->SetError('Push getrennt seit ' . ($since > 0 ? date('d.m. H:i', $since) : '?') . ' – ' . $failures . ' Fehlversuche, Werte per Abfrage');
     }
 
@@ -764,6 +770,16 @@ class EaseeCloud extends IPSModule
             $this->SetTimerInterval('PushConnect', 1000);
         }
         $this->CheckPushAlarm();
+    }
+
+    private function MarkPushOutage(): void
+    {
+        if (!$this->ReadAttributeBoolean('PushOutage')) {
+            $this->WriteAttributeBoolean('PushOutage', true);
+        }
+        if ($this->ReadAttributeInteger('PushDownSince') === 0) {
+            $this->WriteAttributeInteger('PushDownSince', time());
+        }
     }
 
     private function ResetPushMonitor(): void
@@ -825,8 +841,10 @@ class EaseeCloud extends IPSModule
         $old = $this->GetBuffer('PushConnected') === '1';
         if ($connected && !$old) {
             $since = $this->ReadAttributeInteger('PushDownSince');
-            if ($this->ReadAttributeBoolean('PushAlarm')) {
-                $this->LogMessage(sprintf('Push-Verbindung zur Easee-Cloud wieder hergestellt (getrennt seit %s).', $since > 0 ? date('d.m.Y H:i', $since) : 'unbekannt'), KL_MESSAGE);
+            if ($this->ReadAttributeBoolean('PushAlarm') || $this->ReadAttributeBoolean('PushOutage')) {
+                // Grün: nach jeder Fehlermeldung zur Verbindung (eigene oder vom WebSocket Client)
+                $this->LogMessage(sprintf('Easee Cloud: Push-Verbindung wieder hergestellt – alles läuft wieder (unterbrochen seit %s).', $since > 0 ? date('d.m.Y H:i', $since) : 'unbekannt'), KL_SUCCESS);
+                $this->WriteAttributeBoolean('PushOutage', false);
                 $this->SetError('Push wieder verbunden (getrennt seit ' . ($since > 0 ? date('d.m. H:i', $since) : '?') . ')');
             }
             $this->ResetPushMonitor();

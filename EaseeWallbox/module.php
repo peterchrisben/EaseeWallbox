@@ -86,6 +86,9 @@ class EaseeWallbox extends IPSModule
         $this->ConnectorCreate(); // Connector: Schnittstelle für Steuerbausteine
         $this->RegisterPropertyString('VariableSelection', '[]'); // Variablen auswählen
         $this->RegisterAttributeInteger('PhaseSelectionKept', 0);
+        // Warnung im Log offen? Dann folgt eine grüne Meldung, sobald es wieder passt
+        $this->RegisterAttributeBoolean('AlarmGuard', false);
+        $this->RegisterAttributeBoolean('AlarmHalted', false);
 
         // Schutzlogik (nur ControlMode 1)
         $this->RegisterPropertyInteger('StartDelay', 60);
@@ -1380,6 +1383,7 @@ class EaseeWallbox extends IPSModule
         }
         if ($problem === '') {
             $this->SetBuffer('GuardCount', '0');
+            $this->AlarmResolved('AlarmGuard', 'Wallbox folgt wieder der Vorgabe');
             return;
         }
 
@@ -1392,12 +1396,14 @@ class EaseeWallbox extends IPSModule
             // reine Stromabweichung, die sich nicht korrigieren lässt (z. B. Lastmanagement der Site) -> nicht weiter kämpfen
             if ($this->GetBuffer('GuardWarned') !== '1') {
                 $this->SetBuffer('GuardWarned', '1');
+                $this->WriteAttributeBoolean('AlarmGuard', true);
                 $this->LogMessage('Easee Wallbox: ' . $problem . ' – nach 3 Korrekturen unverändert, Wächter wartet auf die nächste neue Vorgabe', KL_WARNING);
             }
             return;
         }
         if ($count === 3 && $this->GetBuffer('GuardWarned') !== '1') {
             $this->SetBuffer('GuardWarned', '1');
+            $this->WriteAttributeBoolean('AlarmGuard', true);
             $this->LogMessage('Easee Wallbox: ' . $problem . ' – Pause wird weiter jede Minute gesendet', KL_WARNING);
         }
 
@@ -1425,6 +1431,7 @@ class EaseeWallbox extends IPSModule
     {
         if (!empty($last['pause']) || !(bool) $this->GetValue('VehicleConnected') || (bool) $this->GetValue('Charging')) {
             $this->SetBuffer('ResumeCount', '0');
+            $this->AlarmResolved('AlarmHalted', (bool) $this->GetValue('Charging') ? 'Wallbox lädt wieder' : (!empty($last['pause']) ? 'Wallbox nicht mehr angehalten (Pause vorgegeben)' : 'Wallbox nicht mehr angehalten (Fahrzeug abgesteckt)'));
             return false;
         }
         $limit = (float) $this->Val('ChargerCurrent', 0.0);
@@ -1432,6 +1439,7 @@ class EaseeWallbox extends IPSModule
             || ($this->GetBuffer('ChargerCurrentKnown') === '1' && $limit < (float) $this->ReadPropertyInteger('MinCurrent'));
         if (!$halted) {
             $this->SetBuffer('ResumeCount', '0');
+            $this->AlarmResolved('AlarmHalted', 'Wallbox ist nicht mehr angehalten');
             return false;
         }
         $count = (int) $this->GetBuffer('ResumeCount');
@@ -1440,6 +1448,7 @@ class EaseeWallbox extends IPSModule
             return true;
         }
         if ($count === 3) {
+            $this->WriteAttributeBoolean('AlarmHalted', true);
             $this->LogMessage('Easee Wallbox: Wallbox bleibt „angehalten“, obwohl geladen werden soll – Fortsetzen nur noch alle 5 Minuten', KL_WARNING);
         }
         $this->SetBuffer('ResumeTime', (string) $now);
@@ -1465,6 +1474,16 @@ class EaseeWallbox extends IPSModule
         $this->SendDebug('Wächter', 'Fortsetzen ' . ($ok ? 'gesendet' : 'fehlgeschlagen'), 0);
         // danach kontrollieren
         $this->SetTimerInterval('TimerVerify', (self::GUARD_SETTLE + 5) * 1000);
+    }
+
+    /** Nach einer Warnung im Log: grüne Meldung, sobald alles wieder passt (einmal je Warnung). */
+    private function AlarmResolved(string $attribute, string $text): void
+    {
+        if (!$this->ReadAttributeBoolean($attribute)) {
+            return;
+        }
+        $this->WriteAttributeBoolean($attribute, false);
+        $this->LogMessage('Easee Wallbox: ' . $text . ' – alles wieder in Ordnung', KL_SUCCESS);
     }
 
     /** Phasenwechsel melden: Debug immer, Symcon-Log nur mit Häkchen „Phasenwechsel im Symcon-Log melden“. */

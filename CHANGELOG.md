@@ -2,6 +2,17 @@
 
 ## Version 1.0
 
+### Build 23 (05.12.2026)
+
+#### Neu
+- **Grüne Meldung im Symcon-Log, wenn wieder alles läuft:** Auf jede Warnung oder Fehlermeldung des Moduls folgt eine Erfolgsmeldung, sobald das Problem behoben ist.
+  - Easee Cloud: „Push-Verbindung wieder hergestellt – alles läuft wieder (unterbrochen seit …)“ – nach der eigenen Fehlermeldung und jetzt auch nach Abbrüchen, bei denen der WebSocket Client einen Fehler gemeldet hat.
+  - Easee Wallbox: „Wallbox folgt wieder der Vorgabe“ nach einer Wächter-Warnung, „Wallbox lädt wieder“ bzw. „nicht mehr angehalten“ nach der Warnung „Wallbox bleibt angehalten“.
+- Offene Warnungen werden gespeichert – die grüne Meldung kommt auch nach einem Symcon-Neustart.
+
+#### Dokumentation
+- README: Hinweis auf die grünen Meldungen.
+
 ### Build 22 (03.12.2026)
 
 #### Neu
