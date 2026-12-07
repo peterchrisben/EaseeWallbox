@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 23, 05.12.2026)
+**Aktuelle Version:** 1.0 (Build 24, 07.12.2026)
 
 ## Warum Cloud?
 
@@ -165,8 +165,8 @@ Die Werte kommen über SignalR (WebSocket). Das Modul verbindet sich zuerst **di
 **Überwachung (seit Build 11):**
 - Fällt die Verbindung aus (Server trennt, Netzwerk weg, WebSocket Client meldet einen Fehler), verbindet das Modul automatisch neu – erst nach 10 s, dann mit wachsender Wartezeit bis 5 min, unbegrenzt oft.
 - Zusätzlich prüft das Modul alle 5 min, ob Push laufen soll, aber weder verbunden noch ein Versuch geplant ist, und stößt dann einen neuen Versuch an.
-- Nach **3 Fehlversuchen in Folge oder 10 min ohne Verbindung** steht eine **Fehlermeldung (rot) im Symcon-Log** und in „Letzter Fehler“ – einmal pro Ausfall. Ist die Verbindung wieder da, folgt eine **grüne Meldung** „Push-Verbindung wieder hergestellt – alles läuft wieder“ – auch nach kürzeren Abbrüchen, bei denen der WebSocket Client selbst einen Fehler ins Log geschrieben hat.
-- Allgemein gilt: Auf jede Warnung oder Fehlermeldung des Moduls im Symcon-Log folgt eine grüne Meldung, sobald wieder alles passt (z. B. „Wallbox folgt wieder der Vorgabe“, „Wallbox lädt wieder“).
+- Nach **3 Fehlversuchen in Folge oder 10 min ohne Verbindung** steht eine **Fehlermeldung (rot) im Symcon-Log** und in „Letzter Fehler“ – einmal pro Ausfall. Ist die Verbindung wieder da, folgt eine **Erledigt-Meldung** „Push-Verbindung wieder hergestellt – alles läuft wieder“ – auch nach kürzeren Abbrüchen, bei denen der WebSocket Client selbst einen Fehler ins Log geschrieben hat.
+- Allgemein gilt: Auf jede Warnung oder Fehlermeldung des Moduls im Symcon-Log folgt eine Erledigt-Meldung, sobald wieder alles passt (z. B. „Wallbox folgt wieder der Vorgabe“, „Wallbox lädt wieder“). Sie erscheint als **normale Meldung** – grün einfärben können Module im Meldungsfenster nicht.
 - In der Zwischenzeit kommen die Werte per Abfrage (lädt: alle 30 s), die Regelung läuft also weiter.
 
 ## API-Limit

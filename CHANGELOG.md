@@ -2,6 +2,15 @@
 
 ## Version 1.0
 
+### Build 24 (07.12.2026)
+
+#### Behoben
+- **Erledigt-Meldungen aus Build 23 brachen die Verarbeitung ab:** Sie wurden als Erfolgsmeldung (grün) geschrieben – diesen Meldungstyp dürfen Module in Symcon nicht verwenden. Symcon meldete „Unsupported message type“, und alles danach im selben Durchlauf fiel aus. Besonders betroffen: Nach einem Abbruch der Push-Verbindung wurden die Wallboxen beim Wiederverbinden nicht abonniert, es kamen dann keine Push-Werte mehr (nur noch Abfragen).
+- Die Erledigt-Meldungen erscheinen jetzt als **normale Meldung** und werden erst geschrieben, wenn die eigentliche Arbeit erledigt ist (bei der Cloud: nach dem Abonnieren der Wallboxen).
+
+#### Dokumentation
+- README: „Erledigt-Meldung“ statt „grüne Meldung“, Hinweis auf die normale Meldung.
+
 ### Build 23 (05.12.2026)
 
 #### Neu

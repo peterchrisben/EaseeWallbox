@@ -641,6 +641,7 @@ class EaseeCloud extends IPSModule
             foreach ($this->GetSubscriptions() as $chargerID) {
                 $this->SendSubscribe($chargerID);
             }
+            $this->FlushResolved(); // Erledigt-Meldung erst nach der eigentlichen Arbeit
             return;
         }
         $type = (int) ($data['type'] ?? 0);
@@ -772,6 +773,26 @@ class EaseeCloud extends IPSModule
         $this->CheckPushAlarm();
     }
 
+    /** Vorgemerkte Erledigt-Meldung schreiben (nach Verbinden und Abonnieren). */
+    private function FlushResolved(): void
+    {
+        $text = $this->GetBuffer('ResolvedPending');
+        if ($text !== '') {
+            $this->SetBuffer('ResolvedPending', '');
+            $this->LogResolved($text);
+        }
+    }
+
+    /**
+     * Erledigt-Meldung nach einer Warnung/Fehlermeldung. Normale Meldung (KL_MESSAGE):
+     * Module dürfen nur KL_MESSAGE, KL_NOTIFY, KL_WARNING, KL_ERROR und KL_DEBUG schreiben –
+     * KL_SUCCESS bricht mit „Unsupported message type“ die laufende Verarbeitung ab.
+     */
+    private function LogResolved(string $text): void
+    {
+        $this->LogMessage($text, KL_MESSAGE);
+    }
+
     private function MarkPushOutage(): void
     {
         if (!$this->ReadAttributeBoolean('PushOutage')) {
@@ -842,8 +863,9 @@ class EaseeCloud extends IPSModule
         if ($connected && !$old) {
             $since = $this->ReadAttributeInteger('PushDownSince');
             if ($this->ReadAttributeBoolean('PushAlarm') || $this->ReadAttributeBoolean('PushOutage')) {
-                // Grün: nach jeder Fehlermeldung zur Verbindung (eigene oder vom WebSocket Client)
-                $this->LogMessage(sprintf('Easee Cloud: Push-Verbindung wieder hergestellt – alles läuft wieder (unterbrochen seit %s).', $since > 0 ? date('d.m.Y H:i', $since) : 'unbekannt'), KL_SUCCESS);
+                // Erledigt-Meldung nach jeder Fehlermeldung zur Verbindung (eigene oder vom WebSocket Client).
+                // Nur vormerken – geschrieben wird sie erst nach dem Abonnieren der Wallboxen (FlushResolved).
+                $this->SetBuffer('ResolvedPending', sprintf('Easee Cloud: Push-Verbindung wieder hergestellt – alles läuft wieder (unterbrochen seit %s).', $since > 0 ? date('d.m.Y H:i', $since) : 'unbekannt'));
                 $this->WriteAttributeBoolean('PushOutage', false);
                 $this->SetError('Push wieder verbunden (getrennt seit ' . ($since > 0 ? date('d.m. H:i', $since) : '?') . ')');
             }

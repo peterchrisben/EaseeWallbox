@@ -1476,14 +1476,23 @@ class EaseeWallbox extends IPSModule
         $this->SetTimerInterval('TimerVerify', (self::GUARD_SETTLE + 5) * 1000);
     }
 
-    /** Nach einer Warnung im Log: grüne Meldung, sobald alles wieder passt (einmal je Warnung). */
+    /** Nach einer Warnung im Log: Erledigt-Meldung, sobald alles wieder passt (einmal je Warnung). Aufruf immer als letzter Schritt. */
     private function AlarmResolved(string $attribute, string $text): void
     {
         if (!$this->ReadAttributeBoolean($attribute)) {
             return;
         }
         $this->WriteAttributeBoolean($attribute, false);
-        $this->LogMessage('Easee Wallbox: ' . $text . ' – alles wieder in Ordnung', KL_SUCCESS);
+        $this->LogResolved('Easee Wallbox: ' . $text . ' – alles wieder in Ordnung');
+    }
+
+    /**
+     * Erledigt-Meldung als normale Meldung (KL_MESSAGE). Module dürfen nur KL_MESSAGE, KL_NOTIFY,
+     * KL_WARNING, KL_ERROR und KL_DEBUG schreiben – KL_SUCCESS bricht die laufende Verarbeitung ab.
+     */
+    private function LogResolved(string $text): void
+    {
+        $this->LogMessage($text, KL_MESSAGE);
     }
 
     /** Phasenwechsel melden: Debug immer, Symcon-Log nur mit Häkchen „Phasenwechsel im Symcon-Log melden“. */
