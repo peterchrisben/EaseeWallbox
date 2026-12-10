@@ -1487,15 +1487,19 @@ class EaseeWallbox extends IPSModule
     }
 
     /**
-     * Erledigt-Meldung als normale Meldung (KL_MESSAGE). Module dürfen nur KL_MESSAGE, KL_NOTIFY,
-     * KL_WARNING, KL_ERROR und KL_DEBUG schreiben – KL_SUCCESS bricht die laufende Verarbeitung ab.
+     * Erledigt-Meldung als Benachrichtigung (KL_NOTIFY) – normale Meldungen (KL_MESSAGE) zeigt das
+     * Statusprotokoll der Konsole nicht an. Module dürfen nur KL_MESSAGE, KL_NOTIFY, KL_WARNING,
+     * KL_ERROR und KL_DEBUG schreiben – KL_SUCCESS bricht die laufende Verarbeitung ab.
      */
     private function LogResolved(string $text): void
     {
-        $this->LogMessage($text, KL_MESSAGE);
+        $this->LogMessage($text, KL_NOTIFY);
     }
 
-    /** Phasenwechsel melden: Debug immer, Symcon-Log nur mit Häkchen „Phasenwechsel im Symcon-Log melden“. */
+    /**
+     * Phasenwechsel melden: Debug immer, Symcon-Log nur mit Häkchen „Phasenwechsel im Symcon-Log melden“ –
+     * als Benachrichtigung (KL_NOTIFY), damit sie im Statusprotokoll der Konsole sichtbar ist.
+     */
     private function ReportPhaseSwitch(int $from, int $to, array $currents): void
     {
         $text = sprintf('Phasenwechsel %d → %d: %.1f / %.1f / %.1f A', $from, $to, $currents[0], $currents[1], $currents[2]);
@@ -1508,7 +1512,7 @@ class EaseeWallbox extends IPSModule
                 $from,
                 $to,
                 $kw ? number_format($target, 2, ',', '') . ' kW' : number_format($target, 0, ',', '.') . ' W'
-            ), KL_MESSAGE);
+            ), KL_NOTIFY);
         }
     }
 

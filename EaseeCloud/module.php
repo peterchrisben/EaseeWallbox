@@ -784,13 +784,14 @@ class EaseeCloud extends IPSModule
     }
 
     /**
-     * Erledigt-Meldung nach einer Warnung/Fehlermeldung. Normale Meldung (KL_MESSAGE):
+     * Erledigt-Meldung nach einer Warnung/Fehlermeldung – als Benachrichtigung (KL_NOTIFY), denn
+     * normale Meldungen (KL_MESSAGE) zeigt das Statusprotokoll der Konsole nicht an.
      * Module dürfen nur KL_MESSAGE, KL_NOTIFY, KL_WARNING, KL_ERROR und KL_DEBUG schreiben –
      * KL_SUCCESS bricht mit „Unsupported message type“ die laufende Verarbeitung ab.
      */
     private function LogResolved(string $text): void
     {
-        $this->LogMessage($text, KL_MESSAGE);
+        $this->LogMessage($text, KL_NOTIFY);
     }
 
     private function MarkPushOutage(): void

@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 24, 07.12.2026)
+**Aktuelle Version:** 1.0 (Build 25, 10.12.2026)
 
 ## Warum Cloud?
 
@@ -150,7 +150,7 @@ Die Easee bekommt Ampere. Bei 1 A Auflösung sind das Stufen von ca. 230 W (1-ph
 
 Gesendet wird der dynamische Circuit-Strom je Phase (P1/P2/P3). 1-phasig bedeutet P2 = P3 = 0 A.
 
-**Phasenwechsel:** Die Easee unterbricht die Ladung dabei selbst kurz (Status „Warte auf Start“), schaltet um und lädt nach ca. 25–30 s weiter – in beide Richtungen, das Modul muss dafür nichts tun. Jeder Wechsel steht in „Letzter Befehl“ und im Debug; mit **„Phasenwechsel im Symcon-Log melden“** (Standard an) zusätzlich im Symcon-Log. Wer häufige Wechsel vermeiden will, nimmt den Regelmodus „Mit Schutzlogik“ (Phasenwechsel verzögert, Mindestabstand) oder begrenzt die Vorgabe in der übergeordneten Regelung.
+**Phasenwechsel:** Die Easee unterbricht die Ladung dabei selbst kurz (Status „Warte auf Start“), schaltet um und lädt nach ca. 25–30 s weiter – in beide Richtungen, das Modul muss dafür nichts tun. Jeder Wechsel steht in „Letzter Befehl“ und im Debug; mit **„Phasenwechsel im Symcon-Log melden“** (Standard an) zusätzlich im Symcon-Log (als Benachrichtigung). Wer häufige Wechsel vermeiden will, nimmt den Regelmodus „Mit Schutzlogik“ (Phasenwechsel verzögert, Mindestabstand) oder begrenzt die Vorgabe in der übergeordneten Regelung.
 
 ## Ströme und Strombegrenzung
 
@@ -166,7 +166,7 @@ Die Werte kommen über SignalR (WebSocket). Das Modul verbindet sich zuerst **di
 - Fällt die Verbindung aus (Server trennt, Netzwerk weg, WebSocket Client meldet einen Fehler), verbindet das Modul automatisch neu – erst nach 10 s, dann mit wachsender Wartezeit bis 5 min, unbegrenzt oft.
 - Zusätzlich prüft das Modul alle 5 min, ob Push laufen soll, aber weder verbunden noch ein Versuch geplant ist, und stößt dann einen neuen Versuch an.
 - Nach **3 Fehlversuchen in Folge oder 10 min ohne Verbindung** steht eine **Fehlermeldung (rot) im Symcon-Log** und in „Letzter Fehler“ – einmal pro Ausfall. Ist die Verbindung wieder da, folgt eine **Erledigt-Meldung** „Push-Verbindung wieder hergestellt – alles läuft wieder“ – auch nach kürzeren Abbrüchen, bei denen der WebSocket Client selbst einen Fehler ins Log geschrieben hat.
-- Allgemein gilt: Auf jede Warnung oder Fehlermeldung des Moduls im Symcon-Log folgt eine Erledigt-Meldung, sobald wieder alles passt (z. B. „Wallbox folgt wieder der Vorgabe“, „Wallbox lädt wieder“). Sie erscheint als **normale Meldung** – grün einfärben können Module im Meldungsfenster nicht.
+- Allgemein gilt: Auf jede Warnung oder Fehlermeldung des Moduls im Symcon-Log folgt eine Erledigt-Meldung, sobald wieder alles passt (z. B. „Wallbox folgt wieder der Vorgabe“, „Wallbox lädt wieder“). Sie erscheint als **Benachrichtigung** (lila) im Statusprotokoll der Konsole – grün einfärben können Module dort nicht.
 - In der Zwischenzeit kommen die Werte per Abfrage (lädt: alle 30 s), die Regelung läuft also weiter.
 
 ## API-Limit

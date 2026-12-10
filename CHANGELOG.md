@@ -2,6 +2,15 @@
 
 ## Version 1.0
 
+### Build 25 (10.12.2026)
+
+#### Behoben
+- **Erledigt-Meldungen waren im Statusprotokoll nicht zu sehen:** Sie wurden als normale Meldung geschrieben – die zeigt das Statusprotokoll der Konsole nicht an (dort gibt es nur Fehler, Warnung, Erfolg, Benachrichtigung und Benutzerdefiniert). Sie erscheinen jetzt als **Benachrichtigung** (lila).
+- Dasselbe galt für die Meldung „Phasenwechsel X → Y“ (Häkchen „Phasenwechsel im Symcon-Log melden“) – auch sie erscheint jetzt als Benachrichtigung.
+
+#### Dokumentation
+- README: Erledigt-Meldung und Phasenwechsel-Meldung „erscheinen als Benachrichtigung“.
+
 ### Build 24 (07.12.2026)
 
 #### Behoben
