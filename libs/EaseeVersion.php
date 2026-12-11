@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Installierte Version im Formular: letzte Zeile in „actions“, z. B. „EaseeWallbox 1.0 (Build 21) vom 02.12.2026“.
+ * Installierte Version im Formular: letzte Zeile in „actions“, z. B. „Easee Wallbox 1.0 (Build 26) vom 11.12.2026“.
  * Wird beim Öffnen aus der installierten library.json gelesen – so sieht man sofort, ob ein Update angekommen ist.
  */
 class EaseeVersion
@@ -12,9 +12,9 @@ class EaseeVersion
     {
         $lib = @json_decode((string) @file_get_contents(__DIR__ . '/../library.json'), true);
         if (!is_array($lib)) {
-            return 'EaseeWallbox';
+            return 'Easee Wallbox';
         }
-        $text = ($lib['name'] ?? 'EaseeWallbox') . ' ' . ($lib['version'] ?? '?');
+        $text = ($lib['name'] ?? 'Easee Wallbox') . ' ' . ($lib['version'] ?? '?');
         if (isset($lib['build'])) {
             $text .= ' (Build ' . (int) $lib['build'] . ')';
         }

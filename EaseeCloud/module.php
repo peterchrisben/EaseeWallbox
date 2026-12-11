@@ -64,7 +64,7 @@ class EaseeCloud extends IPSModule
         $this->RegisterVariableBoolean('LoggedIn', 'Angemeldet', $this->BoolDisplay('Nein', 'Ja'), 1);
         $this->RegisterVariableBoolean('PushConnected', 'Push verbunden', $this->BoolDisplay('Getrennt', 'Verbunden'), 2);
         $this->RegisterVariableInteger('Requests5Min', 'Abfragen Status (5 min)', ['PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION, 'SUFFIX' => ' / 100', 'DIGITS' => 0], 3);
-        $this->RegisterVariableInteger('LastRequest', 'Letzte Anfrage', '~UnixTimestamp', 4);
+        $this->RegisterVariableInteger('LastRequest', 'Letzte Anfrage', ['PRESENTATION' => VARIABLE_PRESENTATION_DATE_TIME, 'DATE' => 1, 'TIME' => 2], 4);
         $this->RegisterVariableString('LastError', 'Letzter Fehler', '', 5);
 
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
@@ -525,14 +525,8 @@ class EaseeCloud extends IPSModule
         $this->SetBuffer('RxBuffer', '');
         $this->SetBuffer('PushOk', '0');
         $this->SetBuffer('HandshakePending', '1');
-        IPS_SetProperty($parentID, 'URL', $url);
-        if (array_key_exists('VerifyCertificate', $config)) {
-            IPS_SetProperty($parentID, 'VerifyCertificate', true);
-        }
-        if (array_key_exists('Active', $config)) {
-            IPS_SetProperty($parentID, 'Active', true);
-        }
-        IPS_ApplyChanges($parentID);
+        // Immer übernehmen (auch bei gleicher Adresse): baut die Verbindung sauber neu auf
+        $this->ConfigureParent($parentID, $config, ['URL' => $url, 'VerifyCertificate' => true, 'Active' => true], true);
         $this->SendDebug('Push', 'WebSocket wird verbunden (' . ($this->ReadAttributeInteger('PushMode') === 0 ? 'direkt' : 'mit Aushandlung') . ')', 0);
 
         // Falls keine Statusmeldung kommt: Handshake trotzdem versuchen
@@ -898,11 +892,30 @@ class EaseeCloud extends IPSModule
         if (!is_array($config) || !array_key_exists('Active', $config)) {
             return;
         }
-        if ($config['Active'] || (($config['URL'] ?? '') !== '')) {
-            IPS_SetProperty($parentID, 'Active', false);
-            if (array_key_exists('URL', $config)) {
-                IPS_SetProperty($parentID, 'URL', '');
+        $this->ConfigureParent($parentID, $config, ['Active' => false, 'URL' => '']);
+    }
+
+    /**
+     * Eigenen WebSocket Client einstellen – nur die Werte, die abweichen. Übernommen wird nur bei einer Änderung
+     * oder wenn $reconnect gesetzt ist (neuer Verbindungsaufbau).
+     *
+     * Warum hier IPS_SetProperty/IPS_ApplyChanges statt GetConfigurationForParent():
+     * Die Adresse enthält das Zugangs-Token der Easee-Cloud (und bei der Aushandlung eine Verbindungskennung).
+     * Beides ändert sich bei jedem Verbindungsaufbau. GetConfigurationForParent() wird nur beim Verbinden bzw.
+     * Übernehmen ausgewertet und kann eine Adresse, die sich zur Laufzeit ändert, nicht nachführen.
+     * Angefasst wird ausschließlich der WebSocket Client, den diese Instanz selbst verlangt
+     * (GetCompatibleParents: type "require" – jede Cloud-Instanz hat einen eigenen).
+     */
+    private function ConfigureParent(int $parentID, array $config, array $wanted, bool $reconnect = false): void
+    {
+        $changed = $reconnect;
+        foreach ($wanted as $key => $value) {
+            if (array_key_exists($key, $config) && $config[$key] !== $value) {
+                IPS_SetProperty($parentID, $key, $value);
+                $changed = true;
             }
+        }
+        if ($changed) {
             IPS_ApplyChanges($parentID);
         }
     }

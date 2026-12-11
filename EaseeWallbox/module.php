@@ -529,7 +529,7 @@ class EaseeWallbox extends IPSModule
         $this->RegisterVariableBoolean('Online', 'Online', $this->BoolDisplay('Offline', 'Online'), 50);
         $this->OptVar('Integer', 'ErrorCode', 'Fehlercode', $this->Value('', 0), 51);
         $this->OptVar('Integer', 'Firmware', 'Firmware', $this->Value('', 0), 52);
-        $this->RegisterVariableInteger('LastUpdate', 'Letzte Aktualisierung', '~UnixTimestamp', 53);
+        $this->RegisterVariableInteger('LastUpdate', 'Letzte Aktualisierung', ['PRESENTATION' => VARIABLE_PRESENTATION_DATE_TIME, 'DATE' => 1, 'TIME' => 2], 53);
         $this->RegisterVariableString('LastCommand', 'Letzter Befehl', '', 54);
 
         $this->RemoveOldProfiles();

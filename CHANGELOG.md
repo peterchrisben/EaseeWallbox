@@ -2,6 +2,16 @@
 
 ## Version 1.0
 
+### Build 26 (11.12.2026)
+
+#### Geändert
+- **Einheitlicher Name „Easee Wallbox“** in Modulverwaltung, Objektbaum („Typ“) und Module Store; die Cloud-Instanz heißt „Easee Cloud“. Bestehende Instanzen laufen unverändert weiter (Funktionen, Präfixe EASEE/EASEECLOUD und Einstellungen bleiben).
+- „Letzte Aktualisierung“ (Wallbox) und „Letzte Anfrage“ (Cloud) nutzen die Darstellung **Datum/Uhrzeit** statt des System-Profils.
+- WebSocket Client: Das Modul ändert dort nur noch Werte, die abweichen; beim Trennen wird nur übernommen, wenn sich etwas ändert.
+
+#### Dokumentation
+- README: Erklärung, warum das Modul die Adresse des eigenen WebSocket Client selbst setzt (Zugangs-Token ändert sich bei jedem Verbindungsaufbau).
+
 ### Build 25 (10.12.2026)
 
 #### Behoben

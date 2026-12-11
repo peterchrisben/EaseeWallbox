@@ -1,9 +1,9 @@
-# EaseeWallbox
+# Easee Wallbox
 
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 25, 10.12.2026)
+**Aktuelle Version:** 1.0 (Build 26, 11.12.2026)
 
 ## Warum Cloud?
 
@@ -20,7 +20,7 @@ WebSocket Client (Symcon-I/O, für Push)
 - **Easee Cloud**: Anmeldung, Token, alle Anfragen an Easee, Schutz vor dem API-Limit, Push (SignalR).
 - **Easee Wallbox**: Variablen, Umrechnung Leistung → Strom/Phasen, Befehle.
 
-Beim Anlegen der Wallbox-Instanz bietet Symcon an, die Cloud-Instanz mit anzulegen (oder eine vorhandene zu nutzen); die Cloud-Instanz bekommt immer einen eigenen WebSocket Client. Dessen Adresse setzt das Modul selbst – dort nichts eintragen.
+Beim Anlegen der Wallbox-Instanz bietet Symcon an, die Cloud-Instanz mit anzulegen (oder eine vorhandene zu nutzen); die Cloud-Instanz bekommt immer einen eigenen WebSocket Client. Dessen Adresse setzt das Modul selbst – dort nichts eintragen. Das geht nicht anders: Die Adresse enthält das Zugangs-Token der Easee-Cloud, und das ändert sich bei jedem Verbindungsaufbau. Das Modul ändert nur diesen eigenen WebSocket Client und nur Adresse, Zertifikatsprüfung und „Aktiv“.
 
 ## Installation
 
@@ -211,7 +211,7 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „EaseeWallbox 1.0 (Build 21) vom 02.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.0 (Build 26) vom 11.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 
@@ -229,4 +229,4 @@ Rückmeldungen bitte im Symcon-Forum oder als GitHub-Issue.
 
 CC BY-NC-SA 4.0 – private Nutzung ja, kommerzielle Nutzung nein (siehe `LICENSE`).
 
-Easee ist eine Marke ihres jeweiligen Inhabers. EaseeWallbox ist ein privates Projekt und steht in keiner Verbindung zum Hersteller.
+Easee ist eine Marke ihres jeweiligen Inhabers. Easee Wallbox ist ein privates Projekt und steht in keiner Verbindung zum Hersteller.
