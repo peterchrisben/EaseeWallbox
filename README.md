@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 26, 11.12.2026)
+**Aktuelle Version:** 1.0 (Build 27, 17.12.2026)
 
 ## Warum Cloud?
 
@@ -35,9 +35,11 @@ Voraussetzung: Symcon 9.0 oder neuer, Easee-Konto mit Zugriff auf die Wallbox, I
 ## Einrichtung
 
 1. Instanz **Easee Wallbox** anlegen.
-2. In der Instanz **Easee Cloud**: Benutzer und Passwort der Easee-App eintragen → „Verbindung testen“. Das Ergebnis mit den Seriennummern der Wallboxen steht direkt unter dem Button.
-3. In der Instanz **Easee Wallbox**: Seriennummer eintragen, Einheit (kW/W) und Regelmodus wählen.
+2. In der Instanz **Easee Cloud** unter **„Zugangsdaten“**: Benutzer und Passwort der Easee-App eintragen → „Verbindung testen“. Das Ergebnis mit den Seriennummern der Wallboxen steht direkt unter dem Button.
+3. In der Instanz **Easee Wallbox** unter **„Einrichtung“**: Seriennummer eintragen, Einheit (kW/W) und Regelmodus wählen.
 4. Button **„Phasenmodus der Wallbox auf Automatisch“** einmal drücken (nötig für die automatische Phasenumschaltung).
+
+**Überblick oben im Formular:** Ganz oben steht in einer Zeile das Wichtigste – bei der Wallbox Verbindung, Status, Leistung, Phasen, Vorgabe, Ladevorgang, letzte Aktualisierung und ob Symcon steuern darf; darunter Seriennummer, Regelmodus und Firmware. Bei der Cloud: Push-Verbindung (seit wann), Abfragen der letzten 5 Minuten, Anzahl Wallboxen im Konto und letzte Anfrage. Fehlt noch etwas, steht dort, was als Nächstes zu tun ist. „Einrichtung“ bzw. „Zugangsdaten“ sind aufgeklappt, solange die Einrichtung fehlt, danach zugeklappt. Der Überblick wird beim Öffnen des Formulars erstellt.
 
 ## Modul ein-/ausschalten
 
@@ -211,7 +213,7 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.0 (Build 26) vom 11.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.0 (Build 27) vom 17.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 

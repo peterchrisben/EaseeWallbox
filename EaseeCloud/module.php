@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/EaseeVersion.php';
+require_once __DIR__ . '/../libs/EaseeForm.php';
 
 /**
  * Easee Cloud (Splitter)
@@ -115,7 +116,54 @@ class EaseeCloud extends IPSModule
     public function GetConfigurationForm()
     {
         $form = json_decode((string) file_get_contents(__DIR__ . '/form.json'), true);
-        return json_encode(EaseeVersion::Append(is_array($form) ? $form : []));
+        $form = $this->OverviewForm(is_array($form) ? $form : []);
+        return json_encode(EaseeVersion::Append($form));
+    }
+
+    /** Überblickszeile oben füllen; „Zugangsdaten“ nur aufgeklappt, solange die Anmeldung fehlt. */
+    private function OverviewForm(array $form): array
+    {
+        $missing = trim($this->ReadPropertyString('Username')) === '' || $this->ReadPropertyString('Password') === '';
+        $status = (int) $this->GetStatus();
+        $loggedIn = !$missing && @$this->GetIDForIdent('LoggedIn') > 0 && (bool) $this->GetValue('LoggedIn');
+        $form = EaseeForm::Set($form, 'SetupPanel', [
+            'caption'  => $loggedIn ? 'Zugangsdaten (angemeldet)' : 'Zugangsdaten',
+            'expanded' => $missing || $status === 201
+        ]);
+        return EaseeForm::Set($form, 'Overview', ['caption' => $this->OverviewLine($missing, $status, $loggedIn)]);
+    }
+
+    private function OverviewLine(bool $missing, int $status, bool $loggedIn): string
+    {
+        if ($missing) {
+            return 'Benutzer und Passwort unter „Zugangsdaten“ eintragen, übernehmen und „Verbindung testen“.';
+        }
+        $problems = [
+            201 => 'Anmeldung fehlgeschlagen – Benutzer/Passwort prüfen',
+            202 => 'API-Limit erreicht – kurze Pause, danach automatisch weiter',
+            203 => 'Easee blockiert diese IP-Adresse vorübergehend',
+            204 => 'Easee-Cloud nicht erreichbar'
+        ];
+        if (!$this->ReadPropertyBoolean('UsePush')) {
+            $push = 'Push aus';
+        } elseif ($this->GetBuffer('PushConnected') === '1') {
+            $since = (int) $this->GetBuffer('PushUpSince');
+            $push = '● Push verbunden' . ($since > 0 ? ' seit ' . EaseeForm::Time($since, false) : '');
+        } elseif ($this->ReadAttributeInteger('PushDownSince') > 0) {
+            $push = '○ Push getrennt seit ' . EaseeForm::Time($this->ReadAttributeInteger('PushDownSince'), false);
+        } else {
+            $push = '○ Push wird verbunden';
+        }
+        $chargers = count(json_decode($this->ReadAttributeString('ChargerCache'), true) ?: []);
+        $last = @$this->GetIDForIdent('LastRequest') > 0 ? (int) $this->GetValue('LastRequest') : 0;
+        return EaseeForm::Join([
+            $loggedIn ? '' : '○ Nicht angemeldet', // „Angemeldet“ steht schon in der Statuszeile
+            $problems[$status] ?? '',
+            $push,
+            'Abfragen ' . count($this->GetObservationLog()) . ' / 100 (5 min)',
+            $chargers === 1 ? '1 Wallbox im Konto' : ($chargers > 1 ? $chargers . ' Wallboxen im Konto' : ''),
+            'letzte Anfrage ' . EaseeForm::Time($last)
+        ]);
     }
 
     public function GetCompatibleParents(): string
@@ -865,6 +913,7 @@ class EaseeCloud extends IPSModule
                 $this->SetError('Push wieder verbunden (getrennt seit ' . ($since > 0 ? date('d.m. H:i', $since) : '?') . ')');
             }
             $this->ResetPushMonitor();
+            $this->SetBuffer('PushUpSince', (string) time()); // für die Überblickszeile
         } elseif (!$connected && $old && $this->ReadAttributeInteger('PushDownSince') === 0) {
             $this->WriteAttributeInteger('PushDownSince', time());
         }

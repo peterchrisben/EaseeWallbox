@@ -1,6 +1,34 @@
 {
     "elements": [
         {
+            "type": "Label",
+            "name": "Overview",
+            "caption": ""
+        },
+        {
+            "type": "Label",
+            "name": "Overview2",
+            "caption": ""
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "SetupPanel",
+            "caption": "Einrichtung",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "ChargerID",
+                    "caption": "Seriennummer der Wallbox"
+                },
+                {
+                    "type": "Label",
+                    "name": "ChargerIDHint",
+                    "caption": "z. B. EH123456 – steht auf dem Typenschild und in der Easee-App."
+                }
+            ]
+        },
+        {
             "type": "CheckBox",
             "name": "ModuleActive",
             "caption": "Modul aktiv"
@@ -8,16 +36,6 @@
         {
             "type": "Label",
             "caption": "Aus: Symcon steuert die Wallbox nicht mehr – sie wird nur noch über die Easee-App gesteuert. Die Werte werden weiter angezeigt."
-        },
-        {
-            "type": "ValidationTextBox",
-            "name": "ChargerID",
-            "caption": "Seriennummer der Wallbox"
-        },
-        {
-            "type": "Label",
-            "name": "ChargerIDHint",
-            "caption": "z. B. EH123456 – steht auf dem Typenschild und in der Easee-App."
         },
         {
             "type": "CheckBox",
@@ -510,7 +528,7 @@
         {
             "code": 102,
             "icon": "active",
-            "caption": "OK"
+            "caption": "Instanz ist aktiv"
         },
         {
             "code": 104,

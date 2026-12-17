@@ -6,6 +6,7 @@ require_once __DIR__ . '/../libs/EaseeCalc.php';
 require_once __DIR__ . '/../libs/EaseeEMS.php'; // EMS: Schnittstelle für Energiemanager
 require_once __DIR__ . '/../libs/EaseeConnector.php'; // Connector: Schnittstelle für Steuerbausteine
 require_once __DIR__ . '/../libs/EaseeVersion.php';
+require_once __DIR__ . '/../libs/EaseeForm.php';
 require_once __DIR__ . '/../libs/EaseeSelection.php'; // Variablen auswählen
 
 /**
@@ -343,7 +344,75 @@ class EaseeWallbox extends IPSModule
         }
         unset($element);
         $form = $this->SelectionForm($form); // Variablen auswählen: Liste füllen
+        $form = $this->OverviewForm($form);  // Überblickszeile + Einrichtung
         return json_encode(EaseeVersion::Append($form));
+    }
+
+    /** Überblickszeile oben füllen; „Einrichtung“ nur aufgeklappt, solange noch etwas fehlt. */
+    private function OverviewForm(array $form): array
+    {
+        $serial = trim($this->ReadPropertyString('ChargerID'));
+        $status = (int) $this->GetStatus();
+        $form = EaseeForm::Set($form, 'SetupPanel', [
+            'caption'  => $serial !== '' ? 'Einrichtung (Seriennummer ' . $serial . ')' : 'Einrichtung',
+            'expanded' => $serial === '' || in_array($status, [201, 202], true)
+        ]);
+        [$line1, $line2] = $this->OverviewLines($serial, $status);
+        $form = EaseeForm::Set($form, 'Overview', ['caption' => $line1]);
+        return EaseeForm::Set($form, 'Overview2', ['caption' => $line2, 'visible' => $line2 !== '']);
+    }
+
+    /** Zwei Zeilen: 1. Zustand und Werte, 2. Seriennummer, Regelmodus, Firmware, ggf. Hinweis. */
+    private function OverviewLines(string $serial, int $status): array
+    {
+        if ($serial === '' || $status === 202) {
+            return ['Seriennummer der Wallbox unter „Einrichtung“ eintragen und „Änderungen übernehmen“.', ''];
+        }
+        if ($status === 201) {
+            return ['○ Wallbox im Easee-Konto nicht gefunden – Seriennummer unter „Einrichtung“ prüfen.', ''];
+        }
+        $line2 = EaseeForm::Join([
+            'Seriennummer ' . $serial,
+            $this->ReadPropertyInteger('ControlMode') === 0 ? 'Regelmodus Direkt' : 'Regelmodus mit Schutzlogik',
+            (int) $this->Val('Firmware', 0) > 0 ? 'Firmware ' . (int) $this->Val('Firmware', 0) : '',
+            $status === 203 ? 'Phasenmodus der Wallbox ist nicht Automatisch – Button unten nutzen' : ''
+        ]);
+        if ($status === 200) {
+            return ['○ Keine Verbindung zur Easee Cloud – Cloud-Instanz prüfen.', $line2];
+        }
+
+        $kw = $this->ReadPropertyInteger('PowerUnit') === 0;
+        $power = function (float $value) use ($kw): string {
+            return $kw ? EaseeForm::Number($value, 2) . ' kW' : EaseeForm::Number($value, 0) . ' W';
+        };
+        $online = (bool) $this->Val('Online', false);
+        $opMode = (int) $this->Val('Status', 0);
+        $charging = $opMode === 3;
+        $phases = (int) $this->Val('ActivePhases', 0);
+        $session = (float) $this->Val('SessionEnergy', 0.0);
+        if (!$online) {
+            $state = '○ Wallbox offline';
+        } else {
+            $state = $this->GetBuffer('PushConnected') === '1' ? '● Verbunden' : '● Verbunden (ohne Push)';
+        }
+        if (!$this->ReadPropertyBoolean('ModuleActive')) {
+            $control = 'Modul aus – Steuerung nur über die Easee-App';
+        } elseif (!(bool) $this->Val('ChargingAllowed', true)) {
+            $control = 'Laden gesperrt';
+        } else {
+            $control = 'Steuerung frei';
+        }
+        $line1 = EaseeForm::Join([
+            $state,
+            $online ? (EaseeCalc::OP_MODES[$opMode] ?? '') : '',
+            $online ? $power((float) $this->Val('Power', 0.0)) : '',
+            $charging && $phases > 0 ? $phases . '-phasig' : '',
+            'Vorgabe ' . $power((float) $this->Val('TargetPower', 0.0)),
+            $session > 0 ? 'Ladevorgang ' . EaseeForm::Number($session, 2) . ' kWh' : '',
+            'letzte Aktualisierung ' . EaseeForm::Time((int) $this->Val('LastUpdate', 0)),
+            $control
+        ]);
+        return [$line1, $line2];
     }
 
     // ---------------------------------------------------------------------

@@ -2,17 +2,31 @@
     "elements": [
         {
             "type": "Label",
-            "caption": "Zugangsdaten wie in der Easee-App (E-Mail oder Telefonnummer mit Ländervorwahl)."
+            "name": "Overview",
+            "caption": ""
         },
         {
-            "type": "ValidationTextBox",
-            "name": "Username",
-            "caption": "Benutzer"
-        },
-        {
-            "type": "PasswordTextBox",
-            "name": "Password",
-            "caption": "Passwort"
+            "type": "ExpansionPanel",
+            "name": "SetupPanel",
+            "caption": "Zugangsdaten",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Zugangsdaten wie in der Easee-App (E-Mail oder Telefonnummer mit Ländervorwahl).",
+                    "name": "CredentialsHint"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "Username",
+                    "caption": "Benutzer"
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "Password",
+                    "caption": "Passwort"
+                }
+            ]
         },
         {
             "type": "CheckBox",
@@ -38,11 +52,35 @@
         }
     ],
     "status": [
-        { "code": 102, "icon": "active", "caption": "Angemeldet" },
-        { "code": 104, "icon": "inactive", "caption": "Bitte Benutzer und Passwort eintragen" },
-        { "code": 201, "icon": "error", "caption": "Anmeldung fehlgeschlagen – Benutzer/Passwort prüfen" },
-        { "code": 202, "icon": "error", "caption": "API-Limit erreicht – kurze Pause, danach automatisch weiter" },
-        { "code": 203, "icon": "error", "caption": "Easee blockiert diese IP-Adresse vorübergehend (zu viele Anfragen)" },
-        { "code": 204, "icon": "error", "caption": "Easee-Cloud nicht erreichbar" }
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Angemeldet"
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "Bitte Benutzer und Passwort eintragen"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Anmeldung fehlgeschlagen – Benutzer/Passwort prüfen"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "API-Limit erreicht – kurze Pause, danach automatisch weiter"
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "Easee blockiert diese IP-Adresse vorübergehend (zu viele Anfragen)"
+        },
+        {
+            "code": 204,
+            "icon": "error",
+            "caption": "Easee-Cloud nicht erreichbar"
+        }
     ]
 }

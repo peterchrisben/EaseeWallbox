@@ -2,6 +2,21 @@
 
 ## Version 1.0
 
+### Build 27 (17.12.2026)
+
+#### Neu
+- **Überblick oben im Formular:**
+  - Easee Wallbox: Verbindung, Status, Leistung, Phasen beim Laden, Vorgabe, Ladevorgang, letzte Aktualisierung und ob Symcon steuern darf; zweite Zeile mit Seriennummer, Regelmodus und Firmware.
+  - Easee Cloud: Push-Verbindung (seit wann bzw. getrennt seit), Abfragen der letzten 5 Minuten, Anzahl Wallboxen im Konto, letzte Anfrage.
+  - Fehlt etwas (Seriennummer, Zugangsdaten, Verbindung), steht dort, was als Nächstes zu tun ist.
+
+#### Geändert
+- Easee Wallbox: Statuszeile „Instanz ist aktiv“ statt „OK“.
+- Seriennummer (Wallbox) bzw. Benutzer/Passwort (Cloud) stehen jetzt in einem eigenen Bereich „Einrichtung“ bzw. „Zugangsdaten“ – aufgeklappt, solange die Einrichtung fehlt, danach zugeklappt. Einstellungen bleiben unverändert.
+
+#### Dokumentation
+- README: Abschnitt zum Überblick, Einrichtungsschritte angepasst.
+
 ### Build 26 (11.12.2026)
 
 #### Geändert
