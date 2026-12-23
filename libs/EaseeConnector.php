@@ -98,7 +98,7 @@ trait EaseeConnector
         }
         if (!$active) {
             // Wert ist gemerkt und greift beim Wiedereinschalten, an die Wallbox ging aber nichts
-            $this->SendDebug('Schnittstelle', $command . ' ' . $value . ' gemerkt – Modul ist ausgeschaltet', 0);
+            $this->SendDebug('Schnittstelle', $command . ' ' . $value . ' gemerkt – Steuerung ist nicht freigegeben', 0);
             return false;
         }
         $this->SendDebug('Schnittstelle', $command . ' ' . $value, 0);

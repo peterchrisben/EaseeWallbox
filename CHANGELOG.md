@@ -2,6 +2,20 @@
 
 ## Version 1.1
 
+### Build 31 (23.12.2026)
+
+#### Geändert
+- **„Modul aktiv“ heißt jetzt „Steuerung freigeben – Ladeleistung aus Symcon vorgeben“** und steht im eigenen Bereich „Steuerung (freigegeben)“ bzw. „Steuerung (nicht freigegeben)“. Die Funktion ist dieselbe, die Einstellung bleibt erhalten.
+- Im Formular steht, was beim Ausschalten passiert: Symcon hebt seine Vorgabe auf, ein angestecktes Auto kann danach sofort voll laden.
+- Texte in Überblick, Status und „Letzter Befehl“ entsprechend angepasst.
+
+#### Behoben
+- **Ausschalten bei gestörter Easee-Cloud:** Ließ sich die Vorgabe nicht aufheben, blieb sie bisher unbemerkt stehen. Jetzt versucht es das Modul nach 1, 2, 5, 10 und 15 Minuten erneut. Klappt es nicht, steht eine Warnung im Symcon-Log – mit Erledigt-Meldung, sobald alles wieder passt.
+
+#### Dokumentation
+- README komplett mit dem Stand des Moduls abgeglichen. Entfernt: ein Häkchen zum Aufheben der Vorgabe, das es im Formular nicht gibt.
+- Ergänzt: was beim Ausschalten genau passiert, was ohne freigegebene Steuerung geht und was nicht, Ablaufzeit der Vorgabe, Fortsetzen einer angehaltenen Wallbox, Easee Charge.
+
 ### Build 30 (23.12.2026)
 
 #### Neu

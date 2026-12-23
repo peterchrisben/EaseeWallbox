@@ -3,11 +3,13 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.1 (Build 30, 23.12.2026)
+Entwickelt und getestet mit einer Easee Home. Mit **Easee Charge** hat ein Nutzer die Anzeige bestätigt, das Steuern ist dort noch ungetestet.
+
+**Aktuelle Version:** 1.1 (Build 31, 23.12.2026)
 
 ## Warum Cloud?
 
-Easee bietet eine lokale Steuerung per OCPP bisher nur als Beta an: Stromregelung erst ab Firmware 344, Phasenumschaltung weiterhin nur über die Cloud. Deshalb läuft v1.0 über die Easee-Cloud-API.
+Easee bietet eine lokale Steuerung per OCPP bisher nur als Beta an: Stromregelung erst ab Firmware 344, Phasenumschaltung weiterhin nur über die Cloud. Deshalb läuft das Modul über die Easee-Cloud-API.
 
 ## Aufbau
 
@@ -38,23 +40,43 @@ Voraussetzung: Symcon 9.0 oder neuer, Easee-Konto mit Zugriff auf die Wallbox, I
 
 1. Instanz **Easee Wallbox** anlegen.
 2. In der Instanz **Easee Cloud** unter **„Zugangsdaten“**: Benutzer und Passwort der Easee-App eintragen → „Verbindung testen“. Das Ergebnis mit den Seriennummern der Wallboxen steht direkt unter dem Button.
-3. In der Instanz **Easee Wallbox** unter **„Einrichtung“**: Seriennummer eintragen, Einheit (kW/W) und Regelmodus wählen. Ab jetzt werden die Werte angezeigt.
-4. Zum **Steuern** den Schalter **„Modul aktiv“** einschalten – er ist bei neuen Instanzen aus.
-5. Button **„Phasenmodus der Wallbox auf Automatisch“** einmal drücken (nötig für die automatische Phasenumschaltung).
+3. In der Instanz **Easee Wallbox** unter **„Einrichtung“**: Seriennummer eintragen, „Änderungen übernehmen“. Einheit (kW/W) und Regelmodus stehen unter **„Ladeleistung und Regelung“**. Ab jetzt werden die Werte angezeigt.
+4. Zum **Steuern** im Bereich **„Steuerung“** das Häkchen **„Steuerung freigeben – Ladeleistung aus Symcon vorgeben“** setzen und übernehmen – es ist bei neuen Instanzen aus.
+5. Button **„Phasenmodus der Wallbox auf Automatisch“** einmal drücken (nötig für die automatische Phasenumschaltung, geht nur mit freigegebener Steuerung).
 
-**Überblick oben im Formular:** Ganz oben steht in einer Zeile das Wichtigste – bei der Wallbox Verbindung, Status, Leistung, Phasen, Vorgabe, Ladevorgang, letzte Aktualisierung und ob Symcon steuern darf; darunter Seriennummer, Regelmodus und Firmware. Bei der Cloud: Push-Verbindung (seit wann), Abfragen der letzten 5 Minuten, Anzahl Wallboxen im Konto und letzte Anfrage. Fehlt noch etwas, steht dort, was als Nächstes zu tun ist. „Einrichtung“ bzw. „Zugangsdaten“ sind aufgeklappt, solange die Einrichtung fehlt, danach zugeklappt. Der Überblick wird beim Öffnen des Formulars erstellt.
+**Überblick oben im Formular:** Ganz oben steht in einer Zeile das Wichtigste – bei der Wallbox Verbindung, Status, Leistung, Phasen, Vorgabe, Ladevorgang, letzte Aktualisierung und ob die Steuerung freigegeben ist; darunter Seriennummer, Regelmodus und Firmware. Bei der Cloud: Push-Verbindung (seit wann), Abfragen der letzten 5 Minuten, Anzahl Wallboxen im Konto und letzte Anfrage. Fehlt noch etwas, steht dort, was als Nächstes zu tun ist. „Einrichtung“ bzw. „Zugangsdaten“ sind aufgeklappt, solange die Einrichtung fehlt, danach zugeklappt. Der Überblick wird beim Öffnen des Formulars erstellt.
 
-## Modul ein-/ausschalten
+## Steuerung freigeben
 
-Oben in der Wallbox-Instanz: **„Modul aktiv“**. Bei **neuen Instanzen ist der Schalter aus** (seit Build 29): Die Werte werden angezeigt, Symcon sendet aber nichts an die Wallbox. Bestehende Instanzen behalten ihre Einstellung.
+In der Wallbox-Instanz gibt es den Bereich **„Steuerung (freigegeben)“** bzw. **„Steuerung (nicht freigegeben)“** mit dem Häkchen **„Steuerung freigeben – Ladeleistung aus Symcon vorgeben“** (bis Build 30: „Modul aktiv“). Bei **neuen Instanzen ist es aus** (seit Build 29). Bestehende Instanzen behalten ihre Einstellung.
 
-> **Achtung bei mehreren Wallboxen:** Das Modul ist für **eine einzelne Wallbox am eigenen Stromkreis** ausgelegt und nur so getestet. Es gibt den Strom für den ganzen Stromkreis vor und korrigiert Abweichungen – auch ohne eigene Vorgabe hält es den vorgefundenen Strom fest. Hängen mehrere Stationen am Stromkreis oder regelt ein Lastmanagement bzw. Equalizer, den Schalter **aus** lassen und das Modul nur zur Anzeige nutzen.
+> **Achtung bei mehreren Wallboxen:** Das Modul ist für **eine einzelne Wallbox am eigenen Stromkreis** ausgelegt und nur so getestet. Es gibt den Strom für den ganzen Stromkreis vor und korrigiert Abweichungen – auch ohne eigene Vorgabe hält es den vorgefundenen Strom fest. Hängen mehrere Stationen am Stromkreis oder regelt ein Lastmanagement bzw. Equalizer, die Steuerung **nicht freigeben** und das Modul nur zur Anzeige nutzen.
 
-Ausschalten und „Änderungen übernehmen“ – dann fragt das Modul nichts mehr ab, sendet nichts und regelt nicht. Die Werte (Status, Leistung, Phasen …) kommen weiter per Push, z. B. zum Beobachten eines Tests mit der Easee-App.
+**Nicht freigegeben (nur Anzeige):**
 
-- **„Wenn „Modul aktiv“ ausgeschaltet wird: Ladestrom-Vorgabe von Symcon aufheben“** (Standard an): Beim Ausschalten des Moduls (nicht der Wallbox) wird die letzte Vorgabe des Moduls aufgehoben, die Wallbox verhält sich wie ohne Symcon. Ein angestecktes Auto lädt dann mit der Leistung, die in der Easee-App eingestellt ist (oft voll).
-- Vorgaben, die im ausgeschalteten Zustand kommen (z. B. aus Loxone), werden gemerkt und beim Einschalten gesendet.
-- Wieder einschalten: Häkchen setzen, übernehmen – das Modul liest die Wallbox neu ein und sendet die aktuelle Vorgabe.
+- Das Modul regelt nicht, fragt die Wallbox nicht ab und sendet ihr nichts. Einzige Ausnahme ist das Aufheben der Vorgabe direkt nach dem Ausschalten (siehe unten).
+- Die Werte (Status, Leistung, Phasen …) kommen nur per Push. Ist die Push-Verbindung unterbrochen, bleiben sie so lange stehen.
+- Ziel-Ladeleistung, „Laden erlaubt“ und Phasenwahl (von Hand, aus Loxone, per KNX …) werden gemerkt, aber nicht gesendet.
+- „Wallbox eingeschaltet“ und „Kabel dauerhaft verriegeln“ lassen sich nicht schalten (Fehlermeldung). Die Buttons „Jetzt aktualisieren“, „Phasenmodus der Wallbox auf Automatisch“ und „Wallbox neu starten“ bewirken nichts.
+
+**Beim Ausschalten** (Häkchen weg, „Änderungen übernehmen“) gibt Symcon die Wallbox ab:
+
+1. Regelung, Wächter und Abfragen stoppen sofort.
+2. Die letzte Vorgabe wird aufgehoben. Dazu sendet das Modul einmal den „Höchststrom je Phase“ (Standard 16 A) auf allen drei Phasen mit 1 Minute Ablaufzeit. Danach gilt die normale Einstellung der Wallbox bzw. der Easee-App.
+3. „Letzter Befehl“ zeigt „Steuerung ausgeschaltet – Vorgabe aufgehoben“.
+
+| Zustand vorher | Nach dem Ausschalten, Auto angesteckt |
+|---|---|
+| Vorgabe z. B. 1,4 kW | kann sofort mit voller Leistung laden, auch 3-phasig |
+| Vorgabe 0 kW oder „Laden erlaubt“ aus | **kann sofort mit voller Leistung laden** – die Sperre kam von Symcon und wird mit aufgehoben |
+| Wallbox ausgeschaltet („Wallbox eingeschaltet“ aus) | bleibt aus – das ist eine Einstellung der Wallbox |
+
+> **Nur das Laden stoppen?** Dann die Steuerung freigegeben lassen und „Laden erlaubt“ ausschalten oder 0 kW vorgeben.
+
+- **Easee-Cloud gerade nicht erreichbar:** Das Modul versucht das Aufheben nach 1, 2, 5, 10 und 15 Minuten erneut; „Letzter Befehl“ zeigt den Stand. Klappt es nicht, steht eine Warnung im Symcon-Log. Die alte Vorgabe kann dann weiter gelten. Abhilfe: Steuerung kurz ein- und wieder ausschalten oder das Fahrzeug abstecken.
+- **Instanz löschen oder Seriennummer entfernen:** Dabei wird nichts aufgehoben. Deshalb vorher die Steuerung ausschalten.
+
+**Beim Einschalten** liest das Modul die Wallbox neu ein und sendet die gemerkte Vorgabe. Gab es noch nie eine, übernimmt es den aktuellen Strom der Wallbox (siehe „Regelmodus“).
 
 ## Darstellung für Loxone
 
@@ -103,7 +125,7 @@ Mit **„Messwerte für das NRG-Stack EMS bereitstellen“** (Bereich „NRG-Sta
 - Zählerstand (kWh, mit Fortschreibung), Status, Fahrzeug verbunden, aktive Phasen, Seriennummer
 - Zeitpunkt des letzten Kontakts zur Cloud (zählt nicht, solange die Wallbox als offline gemeldet ist)
 
-**Gesteuert wird die Wallbox darüber nicht** – das bleibt bei diesem Modul (Ziel-Ladeleistung). Das EMS bekommt dazu die Angabe „wird von einem anderen System geregelt“. Damit die Werte nie älter als 10 Minuten sind, fragt das Modul die Cloud bei eingeschaltetem Schalter spätestens alle 5 Minuten ab (kostet etwa eine Abfrage je 5 Minuten).
+**Gesteuert wird die Wallbox darüber nicht** – das bleibt bei diesem Modul (Ziel-Ladeleistung). Das EMS bekommt dazu die Angabe „wird von einem anderen System geregelt“. Damit die Werte nie älter als 10 Minuten sind, fragt das Modul die Cloud bei eingeschaltetem Schalter spätestens alle 5 Minuten ab (kostet etwa eine Abfrage je 5 Minuten). Das gilt nur mit freigegebener Steuerung – sonst kommen die Werte allein per Push und können älter werden.
 
 ## Variablen auswählen
 
@@ -121,7 +143,7 @@ Ein Steuerbaustein (z. B. ein Modul, das die Wallbox mit einer übergeordneten S
 
 - `EASEE_ConnectorInfo` – unterstützte Typen und die Variablen, deren Änderung einen neuen Zustand bedeutet (Fahrzeug verbunden, Laden aktiv, Leistung, Zählerstand, Online)
 - `EASEE_ConnectorState` – Zustand aus den gespeicherten Werten (`connected`, `charging`, `power`, `energy`, `online`, `limit`, `enabled`); fragt die Cloud nie ab
-- `EASEE_ConnectorCommand` – `limit` (Ziel-Ladeleistung in kW) und `enable` (Laden erlaubt 1/0). Beides läuft über die Variablenaktion, Wächter, Schutzlogik und Phasenumschaltung greifen also wie bei einer Vorgabe von Hand. Ist das Modul ausgeschaltet, wird der Wert gemerkt und `false` zurückgegeben.
+- `EASEE_ConnectorCommand` – `limit` (Ziel-Ladeleistung in kW) und `enable` (Laden erlaubt 1/0). Beides läuft über die Variablenaktion, Wächter, Schutzlogik und Phasenumschaltung greifen also wie bei einer Vorgabe von Hand. Ist die Steuerung nicht freigegeben, wird der Wert gemerkt und `false` zurückgegeben.
 - `EASEE_ConnectorLink` – nur Anzeige: Solange ein Baustein verknüpft ist, zeigt die Variable **„Gesteuert von“** „Name #ID“ (mehrere mit Komma). Gelöschte Bausteine entfernt das Modul beim Übernehmen und nach dem Symcon-Start.
 
 Verknüpft wird ausschließlich im Steuerbaustein; in der Wallbox-Instanz gibt es dafür keine Einstellung.
@@ -146,12 +168,12 @@ Wer einen Easee Equalizer hat, kann ihn als eigene Instanz **Easee Equalizer** a
 Wer [connect2KNX](https://github.com/peterchrisben/connect2KNX-Dokumentation) nutzt, kann dort eine Instanz **Easee Wallbox** oder **Easee Equalizer** auswählen. Beide beschreiben ihre Variablen selbst: connect2KNX schlägt gleich den passenden KNX-Datentyp vor und zeigt bei Zuständen wie „Status“, was die Zahlen bedeuten (z. B. 3 = Lädt). Nur die Gruppenadressen trägt man selbst ein.
 
 - Angeboten werden nur Variablen, die in der Instanz angelegt sind.
-- Steuern über KNX (Ziel-Ladeleistung, Laden erlaubt, Phasenwahl) wirkt nur, wenn **„Modul aktiv“** eingeschaltet ist.
+- Steuern über KNX (Ziel-Ladeleistung, Laden erlaubt, Phasenwahl, Wallbox ein/aus, Kabelverriegelung) wirkt nur mit **freigegebener Steuerung**.
 - Ohne connect2KNX ändert sich nichts.
 
 ## Regelmodus
 
-**Beim ersten Verbinden** sendet das Modul nichts an die Wallbox. Es übernimmt den aktuellen Strom der Wallbox als „Ziel-Ladeleistung (Tp)“ (z. B. 16 A × 3 Phasen → 11,04 kW). Erst wenn du oder Loxone eine Vorgabe setzt, regelt das Modul.
+**Beim ersten Freigeben der Steuerung** sendet das Modul nichts an die Wallbox. Es übernimmt den aktuellen Strom der Wallbox als „Ziel-Ladeleistung (Tp)“ (z. B. 16 A × 3 Phasen → 11,04 kW). Erst wenn du oder Loxone eine Vorgabe setzt, regelt das Modul.
 
 **Direkt (Standard):** Die Vorgabe wird sofort umgesetzt. Es gibt keine Hysterese, keine Verzögerung und keine Mindeständerung. 0 bedeutet Pause.
 
@@ -159,13 +181,13 @@ Wer [connect2KNX](https://github.com/peterchrisben/connect2KNX-Dokumentation) nu
 
 ## Wächter: kein ungewollter Ladestart
 
-Easee setzt den dynamischen Strom beim Abstecken des Fahrzeugs und beim Neustart auf den Standardwert zurück (Easee Home: 40 A). Beim nächsten Anstecken oder Einschalten würde die Wallbox deshalb mit vollem Strom loslegen – auch wenn im Modul Pause (0 kW) vorgegeben ist. Seit Build 5 passt das Modul darauf auf:
+Easee setzt den dynamischen Strom beim Abstecken des Fahrzeugs und beim Neustart auf den Standardwert zurück (Easee Home: 40 A). Beim nächsten Anstecken oder Einschalten würde die Wallbox deshalb mit vollem Strom loslegen – auch wenn im Modul Pause (0 kW) vorgegeben ist. Seit Build 5 passt das Modul darauf auf (nur mit freigegebener Steuerung):
 
 - **Fahrzeug angesteckt** oder **Wallbox eingeschaltet** (egal ob über das Modul, die Easee-App oder einen Taster): Die aktuelle Vorgabe wird sofort erneut gesendet, eine Pause ohne Wartezeit. 15 s später prüft eine Kontrollabfrage, ob die Wallbox sie übernommen hat.
 - **„Wallbox eingeschaltet“ über das Modul:** Erst wird die Vorgabe gesendet, dann eingeschaltet, danach noch einmal gesendet.
 - **Soll-Ist-Abgleich:** Lädt die Wallbox, obwohl Pause vorgegeben ist, oder meldet sie einen anderen dynamischen Strom als zuletzt gesendet, sendet das Modul die Vorgabe erneut – höchstens alle 20 s und erst 20 s nach dem letzten Senden. Nach 3 erfolglosen Versuchen gibt es eine Meldung im Log; eine Pause wird dann weiter jede Minute gesendet, eine reine Stromabweichung nicht mehr (bis zur nächsten neuen Vorgabe).
 - „Letzter Befehl“ zeigt den Grund, z. B. „Fahrzeug angesteckt, Pause (Vorgabe 0)“. Details im Debug unter „Wächter“.
-- **Wallbox „angehalten“** (z. B. Pause in der Easee-App, Strombegrenzung „Dynamischer Ladestrom zu niedrig“): Soll geladen werden, setzt das Modul die Wallbox sofort fort – erst „Laden fortsetzen“, ab dem 2. Versuch Ladestrom-Freigabe direkt auf den Höchststrom. Variable „Ladestrom-Freigabe der Wallbox“ zeigt den Wert. Hinweis: Eine Pause in der Easee-App wird dadurch aufgehoben, sobald Loxone Leistung vorgibt – Loxone hat Vorrang.
+- **Wallbox „angehalten“** (z. B. Pause in der Easee-App, Strombegrenzung „Dynamischer Ladestrom zu niedrig“): Soll geladen werden, setzt das Modul die Wallbox sofort fort – erst „Laden fortsetzen“, ab dem 2. Versuch Ladestrom-Freigabe direkt auf den Höchststrom. Hilft das 3-mal nicht, gibt es eine Meldung im Log und weitere Versuche nur noch alle 5 Minuten. Variable „Ladestrom-Freigabe der Wallbox“ zeigt den Wert. Hinweis: Eine Pause in der Easee-App wird dadurch aufgehoben, sobald Loxone Leistung vorgibt – Loxone hat Vorrang.
 
 Ein Anlauf von wenigen Sekunden beim Anstecken lässt sich über die Cloud nicht ganz ausschließen: Die Wallbox entscheidet selbst, und das Modul erfährt es erst per Push.
 
@@ -204,7 +226,8 @@ Die Werte kommen über SignalR (WebSocket). Das Modul verbindet sich zuerst **di
 ## API-Limit
 
 - Werte kommen per **Push**. Eine Abfrage läuft dann nur alle 10 min zur Kontrolle.
-- Ohne Push richtet sich die Abfrage nach dem Zustand: lädt 30 s, angesteckt 2 min, kein Fahrzeug 10 min.
+- Ohne freigegebene Steuerung fragt die Wallbox-Instanz gar nicht ab.
+- Ohne Push richtet sich die Abfrage nach dem Zustand: lädt 30 s, angesteckt 2 min, kein Fahrzeug 10 min (einstellbar unter „Abfrageintervalle“).
 - Statusabfragen sind bei Easee auf 100 je 5 Minuten begrenzt. Das Modul zählt mit (Variable in der Cloud-Instanz) und hält selbst bei 90 an.
 - Befehle werden nur gesendet, wenn sich Strom oder Phasen wirklich ändern. Technischer Mindestabstand: 5 s.
 - Bei HTTP 429 oder einer IP-Sperre durch Easee pausiert das Modul automatisch und versucht es später wieder.
@@ -227,11 +250,16 @@ EASEE_ConnectorInfo(int $InstanzID);                       // Schnittstelle für
 EASEE_ConnectorState(int $InstanzID, string $Type);        // Zustand für „Wallbox“ (JSON, kW/kWh)
 EASEE_ConnectorCommand(int $InstanzID, string $Type, string $Command, float $Value); // „limit“ kW / „enable“ 1/0
 EASEE_ConnectorLink(int $InstanzID, string $Type, int $ControllerID, bool $Linked);  // nur Anzeige „Gesteuert von“
-EASEE_GetKNXDescription(int $InstanzID);                   // Beschreibung für connect2KNX (JSON), auch EASEEEQ_GetKNXDescription
+EASEE_GetKNXDescription(int $InstanzID);                   // Beschreibung für connect2KNX (JSON)
+
+// Easee Equalizer und Easee Cloud
 EASEEEQ_Update(int $InstanzID);                            // Equalizer: Werte jetzt abfragen
+EASEEEQ_GetKNXDescription(int $InstanzID);                 // Beschreibung für connect2KNX (JSON)
 EASEECLOUD_TestConnection(int $InstanzID);
 EASEECLOUD_ReconnectPush(int $InstanzID);
 ```
+
+Die Befehle an die Wallbox wirken nur mit freigegebener Steuerung. `EASEE_SetChargingPower`, `EASEE_SetChargingAllowed` und `EASEE_SetPhaseSelection` merken sich sonst den Wert.
 
 ## Testreihenfolge
 
@@ -240,21 +268,23 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 2. Cloud-Instanz: „Verbindung testen“.
 3. Wallbox-Instanz: Seriennummer eintragen, Werte beobachten. Kommen sie per Push? Das zeigt die Variable „Push verbunden“ in der Cloud-Instanz.
 4. Ohne Auto: „Berechnung anzeigen“ mit verschiedenen Vorgaben.
-5. „Modul aktiv“ einschalten. Mit Auto: Vorgabe 2 kW (1-phasig), 7 kW (3-phasig), wieder 2 kW, dann 0 (Pause).
+5. Steuerung freigeben. Mit Auto: Vorgabe 2 kW (1-phasig), 7 kW (3-phasig), wieder 2 kW, dann 0 (Pause).
 6. Erst dann mit der übergeordneten Regelung (z. B. Loxone) verbinden.
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 30) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 31) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 
-- **Cloud-Abhängigkeit:** Ohne Internet oder bei einer Störung der Easee-Cloud kann das Modul nichts senden. Die Wallbox lädt dann mit der zuletzt gesendeten Vorgabe weiter (bis zum Abstecken). Beim Wiederverbinden holt das Modul den Stand nach.
+- **Cloud-Abhängigkeit:** Ohne Internet oder bei einer Störung der Easee-Cloud kann das Modul nichts senden. Die Wallbox lädt dann mit der zuletzt gesendeten Vorgabe weiter (bis zum Abstecken oder bis zur eingestellten Ablaufzeit). Beim Wiederverbinden holt das Modul den Stand nach.
+- **Ablaufzeit** (Bereich „Sicherheit“, Standard 0 = kein Ablauf): Mit einer Ablaufzeit gilt eine Vorgabe nur so viele Minuten, das Modul sendet sie rechtzeitig neu. Fällt Symcon aus, gilt danach die normale Einstellung der Wallbox – ein angestecktes Auto kann dann voll laden, auch nach einer Pause.
 - **Push:** Werte kommen über den WebSocket Client sofort. Bricht die Verbindung ab, verbindet das Modul selbst neu und meldet längere Ausfälle im Log.
 
 ## Noch offen
 
 - Ob die Wallbox 0,1-A-Schritte umsetzt (Standard: 1 A).
+- Ausschalten der Steuerung mit angestecktem Auto: Easee beschreibt nicht ausdrücklich, was nach der 1 Minute Ablaufzeit gilt.
 - Anstecken bzw. Einschalten der Wallbox bei Vorgabe 0 noch einmal ausführlich prüfen.
 
 Rückmeldungen bitte im Symcon-Forum oder als GitHub-Issue.

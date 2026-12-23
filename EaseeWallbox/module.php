@@ -56,6 +56,12 @@ class EaseeWallbox extends IPSModule
     private const GUARD_INTERVAL = 20;
     private const GUARD_SLOW = 60;
 
+    /** Steuerung ausgeschaltet, Vorgabe ließ sich nicht aufheben: Wartezeiten bis zum nächsten Versuch, Sekunden */
+    private const RELEASE_RETRY = [60, 120, 300, 600, 900];
+
+    /** Nach dieser Zeit nicht mehr aufheben (z. B. Symcon war länger aus) – die Wallbox kann längst anders eingestellt sein */
+    private const RELEASE_MAX_AGE = 3600;
+
     public function Create()
     {
         parent::Create();
@@ -65,6 +71,10 @@ class EaseeWallbox extends IPSModule
         // Build 29: neue Instanzen starten ausgeschaltet (nur Anzeige) – gesteuert wird erst nach bewusstem Einschalten
         $this->RegisterPropertyBoolean('ModuleActive', false);
         $this->RegisterAttributeBoolean('WasActive', true);
+        // Build 31: Aufheben der Vorgabe nach dem Ausschalten wiederholen, wenn die Cloud nicht erreichbar war
+        $this->RegisterAttributeInteger('ReleaseSince', 0);     // 0 = nichts offen, sonst Zeitpunkt des Ausschaltens
+        $this->RegisterAttributeInteger('ReleaseTries', 0);
+        $this->RegisterAttributeBoolean('AlarmRelease', false);
 
         // Ladeleistung & Regelung
         $this->RegisterPropertyInteger('PowerUnit', 0);      // 0 = kW, 1 = W
@@ -128,6 +138,7 @@ class EaseeWallbox extends IPSModule
         $this->RegisterAttributeBoolean('TargetKnown', false);
         $this->RegisterAttributeString('Meter', '');           // Fortschreibung des Zählerstands: base, session, out // false = noch keine Vorgabe -> nichts senden, Wert der Wallbox übernehmen
 
+        $this->RegisterTimer('TimerRelease', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TimerRelease", 0);');
         $this->RegisterTimer('TimerInit', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TimerInit", 0);');
         $this->RegisterTimer('TimerPoll', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TimerPoll", 0);');
         $this->RegisterTimer('TimerSend', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TimerSend", 0);');
@@ -154,6 +165,7 @@ class EaseeWallbox extends IPSModule
 
         if ($chargerID === '') {
             $this->StopTimers();
+            $this->ReleaseDone();
             $this->SetStatus(202);
             return;
         }
@@ -162,6 +174,8 @@ class EaseeWallbox extends IPSModule
             return;
         }
         $this->WriteAttributeBoolean('WasActive', true);
+        $this->ReleaseDone(); // ab jetzt gilt wieder die Vorgabe des Moduls
+        $this->AlarmResolved('AlarmRelease', 'Steuerung ist wieder freigegeben');
 
         // Andere Wallbox gewählt -> alles zurücksetzen
         if ($chargerID !== $this->ReadAttributeString('InitCharger')) {
@@ -206,12 +220,15 @@ class EaseeWallbox extends IPSModule
                     $this->SetTimerInterval('TimerInit', 0);
                     $this->Subscribe();
                     return;
+                case 'TimerRelease':
+                    $this->ReleaseLimit();
+                    return;
                 default:
                     if (strpos($Ident, 'Timer') === 0) {
                         $this->StopTimers();
                         return;
                     }
-                    throw new Exception('Easee Wallbox ist ausgeschaltet („Modul aktiv“ in der Instanz).');
+                    throw new Exception('Easee Wallbox: Steuerung ist nicht freigegeben (Bereich „Steuerung“ in der Instanz).');
             }
         }
         switch ($Ident) {
@@ -255,6 +272,9 @@ class EaseeWallbox extends IPSModule
             case 'FormLoxoneMode':
                 // Nur Anzeige im Formular; wirksam wird die Einstellung mit „Änderungen übernehmen“
                 $this->UpdateFormField('LoxonePanel', 'visible', (bool) $Value);
+                break;
+            case 'TimerRelease':
+                $this->ReleaseDone(); // Steuerung ist wieder an
                 break;
             case 'TimerInit':
                 $this->SetTimerInterval('TimerInit', 0);
@@ -350,6 +370,11 @@ class EaseeWallbox extends IPSModule
             }
         }
         unset($element);
+        $active = $this->IsActive();
+        $form = EaseeForm::Set($form, 'ControlPanel', [
+            'caption'  => $active ? 'Steuerung (freigegeben)' : 'Steuerung (nicht freigegeben)',
+            'expanded' => !$active
+        ]);
         $form = $this->SelectionForm($form); // Variablen auswählen: Liste füllen
         $form = $this->OverviewForm($form);  // Überblickszeile + Einrichtung
         return json_encode(EaseeVersion::Append($form));
@@ -403,11 +428,11 @@ class EaseeWallbox extends IPSModule
             $state = $this->GetBuffer('PushConnected') === '1' ? '● Verbunden' : '● Verbunden (ohne Push)';
         }
         if (!$this->ReadPropertyBoolean('ModuleActive')) {
-            $control = 'nur Anzeige („Modul aktiv“ ist aus)';
+            $control = 'nur Anzeige (Steuerung nicht freigegeben)';
         } elseif (!(bool) $this->Val('ChargingAllowed', true)) {
             $control = 'Laden gesperrt';
         } else {
-            $control = 'Steuerung frei';
+            $control = 'Steuerung freigegeben';
         }
         $line1 = EaseeForm::Join([
             $state,
@@ -994,29 +1019,83 @@ class EaseeWallbox extends IPSModule
         }
     }
 
-    /** Modul ausschalten: keine Abfragen, keine Befehle, kein Wächter. Optional einmal die Strombegrenzung freigeben. */
+    /**
+     * Steuerung ausschalten: keine Abfragen, keine Befehle, kein Wächter. Die Vorgabe des Moduls wird einmal aufgehoben
+     * (auch eine Pause bzw. „Laden gesperrt“) – danach gilt die Einstellung der Easee-App.
+     */
     private function SwitchOff(): void
     {
         $this->StopTimers();
         $wasActive = $this->ReadAttributeBoolean('WasActive');
         $this->WriteAttributeBoolean('WasActive', false);
-        if ($wasActive && $this->ReadAttributeInteger('CircuitID') > 0 && $this->ParentID() > 0) {
-            // Höchststrom auf allen Phasen mit 1 min Ablaufzeit: danach gilt wieder die normale Circuit-Einstellung,
-            // die Wallbox verhält sich wie ohne Symcon (Easee-App hat die Kontrolle)
-            $max = (float) $this->ReadPropertyInteger('MaxCurrent');
-            $this->SetBuffer('AllowWhileOff', '1');
-            $path = '/api/sites/' . $this->ReadAttributeInteger('SiteID') . '/circuits/' . $this->ReadAttributeInteger('CircuitID') . '/dynamicCurrent';
-            $res = $this->Api('POST', $path, ['phase1' => $max, 'phase2' => $max, 'phase3' => $max, 'timeToLive' => 1]);
-            $this->SetBuffer('AllowWhileOff', '0');
-            $this->SetValue('LastCommand', date('H:i:s') . '  Modul ausgeschaltet – Strombegrenzung freigegeben' . ($res['ok'] ? '' : ' – FEHLER: ' . ($res['error'] ?? '')));
-        } elseif ($wasActive) {
-            $this->SetValue('LastCommand', date('H:i:s') . '  Modul ausgeschaltet');
-        }
         $this->WriteAttributeString('LastSent', '');
+        if ($wasActive && $this->ReadAttributeInteger('CircuitID') > 0) {
+            $this->WriteAttributeInteger('ReleaseSince', time());
+            $this->WriteAttributeInteger('ReleaseTries', 0);
+        } elseif ($wasActive) {
+            $this->SetValue('LastCommand', date('H:i:s') . '  Steuerung nicht freigegeben');
+        }
         // Push-Werte weiter anzeigen (kostet keine Abfragen)
         // Kurz verzögert, damit die Cloud-Instanz nach Neustart oder Update schon bereit ist
         $this->SetTimerInterval('TimerInit', 1000);
         $this->SetStatus(104);
+        if ($wasActive) {
+            $this->ReleaseLimit();
+        } elseif ($this->ReadAttributeInteger('ReleaseSince') > 0) {
+            // Aufheben steht noch aus (Symcon-Neustart oder erneutes Übernehmen) – gleich weiter versuchen
+            $this->SetTimerInterval('TimerRelease', 5000);
+        }
+    }
+
+    /**
+     * Vorgabe aufheben: Höchststrom auf allen Phasen mit 1 min Ablaufzeit, danach gilt wieder die normale
+     * Circuit-Einstellung. Klappt das nicht, folgen weitere Versuche (RELEASE_RETRY), danach eine Warnung im Log.
+     */
+    private function ReleaseLimit(): void
+    {
+        $this->SetTimerInterval('TimerRelease', 0);
+        $since = $this->ReadAttributeInteger('ReleaseSince');
+        if ($since === 0 || $this->ReadAttributeInteger('CircuitID') === 0) {
+            $this->ReleaseDone();
+            return;
+        }
+        $error = 'nicht rechtzeitig möglich';
+        $delay = 0;
+        if (time() - $since <= self::RELEASE_MAX_AGE) {
+            $max = (float) $this->ReadPropertyInteger('MaxCurrent');
+            $path = '/api/sites/' . $this->ReadAttributeInteger('SiteID') . '/circuits/' . $this->ReadAttributeInteger('CircuitID') . '/dynamicCurrent';
+            $this->SetBuffer('AllowWhileOff', '1');
+            $res = $this->Api('POST', $path, ['phase1' => $max, 'phase2' => $max, 'phase3' => $max, 'timeToLive' => 1]);
+            $this->SetBuffer('AllowWhileOff', '0');
+            if ($res['ok']) {
+                $this->ReleaseDone();
+                $this->SetValue('LastCommand', date('H:i:s') . '  Steuerung ausgeschaltet – Vorgabe aufgehoben');
+                $this->SendDebug('Ausschalten', 'Vorgabe aufgehoben', 0);
+                $this->AlarmResolved('AlarmRelease', 'Vorgabe nach dem Ausschalten der Steuerung aufgehoben');
+                return;
+            }
+            $error = (string) ($res['error'] ?? 'unbekannter Fehler');
+            $tries = $this->ReadAttributeInteger('ReleaseTries');
+            $this->WriteAttributeInteger('ReleaseTries', $tries + 1);
+            $delay = self::RELEASE_RETRY[$tries] ?? 0;
+        }
+        if ($delay > 0) {
+            $this->SetValue('LastCommand', sprintf('%s  Steuerung ausgeschaltet – Vorgabe noch nicht aufgehoben, neuer Versuch in %d min – FEHLER: %s', date('H:i:s'), intdiv($delay, 60), $error));
+            $this->SendDebug('Ausschalten', 'Vorgabe nicht aufgehoben: ' . $error . ' – neuer Versuch in ' . $delay . ' s', 0);
+            $this->SetTimerInterval('TimerRelease', $delay * 1000);
+            return;
+        }
+        $this->ReleaseDone();
+        $this->SetValue('LastCommand', date('H:i:s') . '  Steuerung ausgeschaltet – Vorgabe NICHT aufgehoben – FEHLER: ' . $error);
+        $this->WriteAttributeBoolean('AlarmRelease', true);
+        $this->LogMessage('Easee Wallbox: Steuerung ist ausgeschaltet, die letzte Vorgabe ließ sich aber nicht aufheben (' . $error . '). Die Wallbox kann weiter begrenzt oder gesperrt sein. Abhilfe: Steuerung kurz ein- und wieder ausschalten oder das Fahrzeug abstecken.', KL_WARNING);
+    }
+
+    private function ReleaseDone(): void
+    {
+        $this->SetTimerInterval('TimerRelease', 0);
+        $this->WriteAttributeInteger('ReleaseSince', 0);
+        $this->WriteAttributeInteger('ReleaseTries', 0);
     }
 
     private function Subscribe(): void
@@ -1671,7 +1750,7 @@ class EaseeWallbox extends IPSModule
     private function Api(string $method, string $path, ?array $body = null): array
     {
         if (!$this->IsActive() && $this->GetBuffer('AllowWhileOff') !== '1') {
-            return ['ok' => false, 'error' => 'Modul ausgeschaltet'];
+            return ['ok' => false, 'error' => 'Steuerung nicht freigegeben'];
         }
         return $this->ParentCall(['Function' => 'Request', 'Method' => $method, 'Path' => $path, 'Body' => $body]);
     }

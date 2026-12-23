@@ -29,17 +29,29 @@
             ]
         },
         {
-            "type": "CheckBox",
-            "name": "ModuleActive",
-            "caption": "Modul aktiv"
-        },
-        {
-            "type": "Label",
-            "caption": "Aus (Standard): nur Anzeige – Symcon sendet nichts an die Wallbox, die Werte kommen per Push. Ein: Symcon gibt die Ladeleistung vor und korrigiert Abweichungen."
-        },
-        {
-            "type": "Label",
-            "caption": "Achtung: Nur für eine einzelne Wallbox am eigenen Stromkreis einschalten. Die Vorgabe gilt für den ganzen Stromkreis – hängen dort mehrere Stationen, betrifft sie alle."
+            "type": "ExpansionPanel",
+            "name": "ControlPanel",
+            "caption": "Steuerung",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "ModuleActive",
+                    "caption": "Steuerung freigeben – Ladeleistung aus Symcon vorgeben"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Aus (Standard): nur Anzeige – Symcon sendet nichts an die Wallbox, die Werte kommen per Push. Ein: Symcon gibt die Ladeleistung vor und korrigiert Abweichungen."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Beim Ausschalten gibt Symcon die Wallbox frei: Danach gilt die Einstellung der Easee-App, ein angestecktes Auto kann sofort voll laden – auch wenn das Laden vorher gesperrt war. Nur das Laden stoppen: „Laden erlaubt“ ausschalten oder 0 kW vorgeben."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Achtung: Nur für eine einzelne Wallbox am eigenen Stromkreis einschalten. Die Vorgabe gilt für den ganzen Stromkreis – hängen dort mehrere Stationen, betrifft sie alle."
+                }
+            ]
         },
         {
             "type": "CheckBox",
@@ -263,7 +275,7 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Beim Phasenwechsel unterbricht die Easee die Ladung selbst kurz (ca. 15–20 s), schaltet um und lädt dann weiter."
+                    "caption": "Beim Phasenwechsel unterbricht die Easee die Ladung selbst kurz (ca. 25–30 s), schaltet um und lädt dann weiter."
                 },
                 {
                     "type": "CheckBox",
@@ -398,7 +410,7 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Zeigt das Modul die Leistung in kW an, kommt die Variable „Ladeleistung (W)“ dazu. Solange der Schalter an ist, fragt das Modul die Cloud spätestens alle 5 Minuten ab, damit die Werte nie älter als 10 Minuten sind."
+                    "caption": "Zeigt das Modul die Leistung in kW an, kommt die Variable „Ladeleistung (W)“ dazu. Solange der Schalter an und die Steuerung freigegeben ist, fragt das Modul die Cloud spätestens alle 5 Minuten ab, damit die Werte nie älter als 10 Minuten sind. Ohne freigegebene Steuerung kommen die Werte nur per Push."
                 }
             ]
         },
@@ -537,7 +549,7 @@
         {
             "code": 104,
             "icon": "inactive",
-            "caption": "Nur Anzeige – zum Steuern „Modul aktiv“ einschalten"
+            "caption": "Nur Anzeige – Steuerung nicht freigegeben"
         },
         {
             "code": 202,
