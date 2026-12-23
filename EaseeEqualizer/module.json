@@ -1,0 +1,18 @@
+{
+    "id": "{A5A9C080-C293-4D96-AC24-1C8DCA6F6D1A}",
+    "name": "Easee Equalizer",
+    "type": 3,
+    "vendor": "Easee",
+    "aliases": [
+        "Easee Equalizer"
+    ],
+    "parentRequirements": [
+        "{2B9E74AC-9022-4EC7-B69F-1DAA196FCFF2}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{3E70FDCF-D9DC-496B-A244-7F57E810FC0B}"
+    ],
+    "prefix": "EASEEEQ",
+    "url": "https://github.com/peterchrisben/EaseeWallbox"
+}

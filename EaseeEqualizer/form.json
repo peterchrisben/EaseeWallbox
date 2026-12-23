@@ -1,0 +1,83 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "name": "Overview",
+            "caption": ""
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "SetupPanel",
+            "caption": "Einrichtung",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "EqualizerID",
+                    "caption": "Seriennummer des Equalizers"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Steht auf dem Typenschild, in der Easee-App und unten in der Liste."
+                }
+            ]
+        },
+        {
+            "type": "Label",
+            "caption": "Die Instanz liest nur mit und verändert nichts am Equalizer. Wie oft neue Werte kommen, bestimmt Easee: große Änderungen meist sofort, sonst kann es einige Minuten dauern. Zählerstände kommen deutlich seltener."
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Werte jetzt abfragen",
+            "onClick": "EASEEEQ_Update($id);"
+        },
+        {
+            "type": "List",
+            "name": "FoundEqualizers",
+            "caption": "Equalizer im Easee-Konto",
+            "rowCount": 3,
+            "columns": [
+                {
+                    "caption": "Seriennummer",
+                    "name": "id",
+                    "width": "150px"
+                },
+                {
+                    "caption": "Name",
+                    "name": "name",
+                    "width": "200px"
+                },
+                {
+                    "caption": "Anlage",
+                    "name": "site",
+                    "width": "auto"
+                }
+            ],
+            "values": []
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Instanz ist aktiv"
+        },
+        {
+            "code": 202,
+            "icon": "inactive",
+            "caption": "Bitte Seriennummer des Equalizers eintragen"
+        },
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "Keine Verbindung zur Easee Cloud – Cloud-Instanz prüfen"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Equalizer im Easee-Konto nicht gefunden – Seriennummer prüfen"
+        }
+    ]
+}

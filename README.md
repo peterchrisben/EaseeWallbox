@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.0 (Build 27, 17.12.2026)
+**Aktuelle Version:** 1.1 (Build 28, 23.12.2026)
 
 ## Warum Cloud?
 
@@ -14,17 +14,19 @@ Easee bietet eine lokale Steuerung per OCPP bisher nur als Beta an: Stromregelun
 ```
 WebSocket Client (Symcon-I/O, für Push)
 └── Easee Cloud (Splitter, Präfix EASEECLOUD)
-    └── Easee Wallbox (Gerät, Präfix EASEE)
+    ├── Easee Wallbox (Gerät, Präfix EASEE)
+    └── Easee Equalizer (Gerät, Präfix EASEEEQ, optional)
 ```
 
 - **Easee Cloud**: Anmeldung, Token, alle Anfragen an Easee, Schutz vor dem API-Limit, Push (SignalR).
 - **Easee Wallbox**: Variablen, Umrechnung Leistung → Strom/Phasen, Befehle.
+- **Easee Equalizer**: liest Netzbezug, Einspeisung und Zählerstände mit.
 
 Beim Anlegen der Wallbox-Instanz bietet Symcon an, die Cloud-Instanz mit anzulegen (oder eine vorhandene zu nutzen); die Cloud-Instanz bekommt immer einen eigenen WebSocket Client. Dessen Adresse setzt das Modul selbst – dort nichts eintragen. Das geht nicht anders: Die Adresse enthält das Zugangs-Token der Easee-Cloud, und das ändert sich bei jedem Verbindungsaufbau. Das Modul ändert nur diesen eigenen WebSocket Client und nur Adresse, Zertifikatsprüfung und „Aktiv“.
 
 ## Installation
 
-Im **Module Store** (Kanal Beta) unter „Easee Wallbox“ – oder in Symcon: **Kerninstanzen → Modulverwaltung (Module Control) → Hinzufügen** und diese Adresse eintragen:
+Im **Module Store** unter „Easee Wallbox“ – oder in Symcon: **Kerninstanzen → Modulverwaltung (Module Control) → Hinzufügen** und diese Adresse eintragen:
 
 ```
 https://github.com/peterchrisben/EaseeWallbox
@@ -119,6 +121,21 @@ Ein Steuerbaustein (z. B. ein Modul, das die Wallbox mit einer übergeordneten S
 
 Verknüpft wird ausschließlich im Steuerbaustein; in der Wallbox-Instanz gibt es dafür keine Einstellung.
 
+## Easee Equalizer (nur lesen)
+
+Wer einen Easee Equalizer hat, kann ihn als eigene Instanz **Easee Equalizer** anlegen. Sie hängt an derselben Easee Cloud wie die Wallbox und braucht nur die Seriennummer (die Liste unten im Formular zeigt alle Equalizer des Kontos).
+
+| Variable | Bedeutung |
+|---|---|
+| Netzleistung | Bezug minus Einspeisung in kW: positiv = Bezug, negativ = Einspeisung (Überschuss) |
+| Netzbezug / Einspeisung | Leistung in kW |
+| Zählerstand Bezug / Einspeisung | in kWh |
+| Letzter Leistungswert | Zeitpunkt der Messung bei Easee – zeigt, wie alt der Wert ist |
+
+- Die Instanz verändert nichts am Equalizer.
+- **Aktualität:** Wie oft neue Werte kommen, bestimmt Easee. Nach Berichten von Nutzern kommen große Änderungen sofort, bei gleichmäßiger Leistung kann es einige Minuten dauern; Zählerstände kommen deutlich seltener. Zum Erkennen von Überschuss geeignet, für eine schnelle Regelung nicht.
+- Noch in Erprobung (Beta): Der Autor hat selbst keinen Equalizer, Rückmeldungen sind willkommen.
+
 ## Regelmodus
 
 **Beim ersten Verbinden** sendet das Modul nichts an die Wallbox. Es übernimmt den aktuellen Strom der Wallbox als „Ziel-Ladeleistung (Tp)“ (z. B. 16 A × 3 Phasen → 11,04 kW). Erst wenn du oder Loxone eine Vorgabe setzt, regelt das Modul.
@@ -197,6 +214,7 @@ EASEE_ConnectorInfo(int $InstanzID);                       // Schnittstelle für
 EASEE_ConnectorState(int $InstanzID, string $Type);        // Zustand für „Wallbox“ (JSON, kW/kWh)
 EASEE_ConnectorCommand(int $InstanzID, string $Type, string $Command, float $Value); // „limit“ kW / „enable“ 1/0
 EASEE_ConnectorLink(int $InstanzID, string $Type, int $ControllerID, bool $Linked);  // nur Anzeige „Gesteuert von“
+EASEEEQ_Update(int $InstanzID);                            // Equalizer: Werte jetzt abfragen
 EASEECLOUD_TestConnection(int $InstanzID);
 EASEECLOUD_ReconnectPush(int $InstanzID);
 ```
@@ -213,7 +231,7 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.0 (Build 27) vom 17.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 28) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 1.1
+
+### Build 28 (23.12.2026)
+
+#### Neu
+- **Easee Equalizer** als eigene Instanz unter der Easee Cloud (nur lesen, in Erprobung): Netzleistung mit Vorzeichen, Netzbezug, Einspeisung, Zählerstände und Zeitpunkt des letzten Leistungswerts. Werte per Push, dazu eine Kontrollabfrage (mit Push alle 10 min, sonst alle 2 min).
+- Das Formular listet die Equalizer des Easee-Kontos auf.
+- An den Instanzen Easee Wallbox und Easee Cloud ändert sich nichts an Bedienung und Einstellungen.
+
+#### Dokumentation
+- README: Abschnitt „Easee Equalizer“.
+
 ## Version 1.0
 
 ### Build 27 (17.12.2026)

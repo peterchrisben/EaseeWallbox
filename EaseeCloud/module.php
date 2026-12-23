@@ -297,6 +297,8 @@ class EaseeCloud extends IPSModule
                 return json_encode(['ok' => true, 'push' => $this->GetBuffer('PushConnected') === '1']);
             case 'GetChargers':
                 return json_encode(['ok' => true, 'data' => $this->GetChargers(false)]);
+            case 'GetEqualizers':
+                return json_encode(['ok' => true, 'data' => $this->GetEqualizers()]);
             case 'Status':
                 return json_encode(['ok' => true, 'push' => $this->GetBuffer('PushConnected') === '1']);
         }
@@ -416,6 +418,29 @@ class EaseeCloud extends IPSModule
         }
         $this->WriteAttributeString('ChargerCache', json_encode($list));
         $this->WriteAttributeInteger('ChargerCacheTime', time());
+        return $list;
+    }
+
+    /** Equalizer des Kontos (für die Liste im Formular), höchstens alle 60 s neu abgefragt. */
+    private function GetEqualizers(): array
+    {
+        $cache = json_decode($this->GetBuffer('EqualizerCache'), true);
+        if (is_array($cache) && time() - (int) ($cache['time'] ?? 0) < 60) {
+            return $cache['list'];
+        }
+        $list = is_array($cache) ? $cache['list'] : [];
+        $res = $this->ApiRequest('GET', '/api/accounts/products', null);
+        if ($res['ok'] && is_array($res['data'])) {
+            $list = [];
+            foreach ($res['data'] as $site) {
+                foreach ((is_array($site) ? ($site['equalizers'] ?? []) : []) ?: [] as $eq) {
+                    if (isset($eq['id'])) {
+                        $list[] = ['id' => (string) $eq['id'], 'name' => (string) ($eq['name'] ?? ''), 'site' => (string) ($site['name'] ?? '')];
+                    }
+                }
+            }
+        }
+        $this->SetBuffer('EqualizerCache', json_encode(['time' => time(), 'list' => $list]));
         return $list;
     }
 
