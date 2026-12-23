@@ -35,7 +35,11 @@
         },
         {
             "type": "Label",
-            "caption": "Aus: Symcon steuert die Wallbox nicht mehr – sie wird nur noch über die Easee-App gesteuert. Die Werte werden weiter angezeigt."
+            "caption": "Aus (Standard): nur Anzeige – Symcon sendet nichts an die Wallbox, die Werte kommen per Push. Ein: Symcon gibt die Ladeleistung vor und korrigiert Abweichungen."
+        },
+        {
+            "type": "Label",
+            "caption": "Achtung: Nur für eine einzelne Wallbox am eigenen Stromkreis einschalten. Die Vorgabe gilt für den ganzen Stromkreis – hängen dort mehrere Stationen, betrifft sie alle."
         },
         {
             "type": "CheckBox",
@@ -533,7 +537,7 @@
         {
             "code": 104,
             "icon": "inactive",
-            "caption": "Modul ausgeschaltet (Schalter „Modul aktiv“)"
+            "caption": "Nur Anzeige – zum Steuern „Modul aktiv“ einschalten"
         },
         {
             "code": 202,

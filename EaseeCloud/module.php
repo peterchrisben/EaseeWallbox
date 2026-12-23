@@ -421,27 +421,55 @@ class EaseeCloud extends IPSModule
         return $list;
     }
 
-    /** Equalizer des Kontos (für die Liste im Formular), höchstens alle 60 s neu abgefragt. */
+    /**
+     * Equalizer des Kontos (für die Liste im Formular), höchstens alle 10 min neu abgefragt.
+     * /api/accounts/products liefert nicht immer alle Geräte – deshalb zusätzlich alle Anlagen des Kontos.
+     */
     private function GetEqualizers(): array
     {
         $cache = json_decode($this->GetBuffer('EqualizerCache'), true);
-        if (is_array($cache) && time() - (int) ($cache['time'] ?? 0) < 60) {
+        if (is_array($cache) && time() < (int) ($cache['until'] ?? 0)) {
             return $cache['list'];
         }
-        $list = is_array($cache) ? $cache['list'] : [];
-        $res = $this->ApiRequest('GET', '/api/accounts/products', null);
-        if ($res['ok'] && is_array($res['data'])) {
-            $list = [];
-            foreach ($res['data'] as $site) {
-                foreach ((is_array($site) ? ($site['equalizers'] ?? []) : []) ?: [] as $eq) {
-                    if (isset($eq['id'])) {
-                        $list[] = ['id' => (string) $eq['id'], 'name' => (string) ($eq['name'] ?? ''), 'site' => (string) ($site['name'] ?? '')];
-                    }
+        $products = $this->ApiRequest('GET', '/api/accounts/products', null);
+        $sites = $this->ApiRequest('GET', '/api/sites', null);
+        $complete = $products['ok'] && $sites['ok'];
+        $found = $this->EqualizersOf($products['data'] ?? null);
+        foreach (array_slice(is_array($sites['data'] ?? null) ? $sites['data'] : [], 0, 20) as $site) {
+            if (!is_array($site) || !isset($site['id'])) {
+                continue;
+            }
+            $detail = $this->ApiRequest('GET', '/api/sites/' . (int) $site['id'] . '?detailed=true', null);
+            if (!$detail['ok']) {
+                $complete = false;
+                if (in_array((int) $detail['status'], [0, 401, 429], true)) {
+                    break; // Limit oder keine Verbindung: nicht weiter anfragen
+                }
+                continue;
+            }
+            $found += $this->EqualizersOf([$detail['data']]);
+        }
+        $list = array_values($found);
+        if (!$complete && is_array($cache) && count($cache['list']) > count($list)) {
+            $list = $cache['list'];
+        }
+        $this->SetBuffer('EqualizerCache', json_encode(['until' => time() + ($complete ? 600 : 60), 'list' => $list]));
+        return $list;
+    }
+
+    /** Equalizer aus einer Liste von Anlagen, Schlüssel = Seriennummer (keine doppelten Einträge). */
+    private function EqualizersOf($sites): array
+    {
+        $found = [];
+        foreach (is_array($sites) ? $sites : [] as $site) {
+            $equalizers = is_array($site) ? ($site['equalizers'] ?? null) : null;
+            foreach (is_array($equalizers) ? $equalizers : [] as $eq) {
+                if (is_array($eq) && isset($eq['id'])) {
+                    $found[(string) $eq['id']] = ['id' => (string) $eq['id'], 'name' => (string) ($eq['name'] ?? ''), 'site' => (string) ($site['name'] ?? '')];
                 }
             }
         }
-        $this->SetBuffer('EqualizerCache', json_encode(['time' => time(), 'list' => $list]));
-        return $list;
+        return $found;
     }
 
     private function ObservationSlotFree(): bool

@@ -2,6 +2,20 @@
 
 ## Version 1.1
 
+### Build 29 (23.12.2026)
+
+#### Geändert
+- **„Modul aktiv“ ist bei neuen Wallbox-Instanzen aus:** Das Modul zeigt zuerst nur an und steuert erst, wenn man es bewusst einschaltet. Bestehende Instanzen behalten ihre Einstellung.
+- Hinweis im Formular: nur für eine einzelne Wallbox am eigenen Stromkreis einschalten, weil die Vorgabe für den ganzen Stromkreis gilt.
+- Fehlt die Seriennummer, steht das auch bei ausgeschaltetem Modul in der Statuszeile.
+- Ausgeschaltet meldet sich die Instanz nach Neustart oder Update zuverlässig wieder für die Push-Werte an.
+
+#### Behoben
+- Easee Equalizer: Die Liste im Formular zeigte nicht alle Equalizer des Kontos. Jetzt werden zusätzlich alle Anlagen des Kontos abgefragt.
+
+#### Dokumentation
+- README: Warnung bei mehreren Wallboxen am Stromkreis bzw. Lastmanagement, Einrichtung und Aktualität der Equalizer-Werte angepasst.
+
 ### Build 28 (23.12.2026)
 
 #### Neu

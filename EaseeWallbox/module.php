@@ -60,7 +60,8 @@ class EaseeWallbox extends IPSModule
 
         $this->RegisterPropertyString('ChargerID', '');
         // Build 14: Modul ein/aus (aus = keine Abfragen, keine Befehle, keine Regelung)
-        $this->RegisterPropertyBoolean('ModuleActive', true);
+        // Build 29: neue Instanzen starten ausgeschaltet (nur Anzeige) – gesteuert wird erst nach bewusstem Einschalten
+        $this->RegisterPropertyBoolean('ModuleActive', false);
         $this->RegisterAttributeBoolean('WasActive', true);
 
         // Ladeleistung & Regelung
@@ -149,17 +150,16 @@ class EaseeWallbox extends IPSModule
         }
         $this->ConnectorRefreshLinks(); // Connector: gelöschte Bausteine entfernen (auch nach dem Symcon-Start)
 
-        if (!$this->ReadPropertyBoolean('ModuleActive')) {
-            $this->SwitchOff();
-            return;
-        }
-        $this->WriteAttributeBoolean('WasActive', true);
-
         if ($chargerID === '') {
             $this->StopTimers();
             $this->SetStatus(202);
             return;
         }
+        if (!$this->ReadPropertyBoolean('ModuleActive')) {
+            $this->SwitchOff();
+            return;
+        }
+        $this->WriteAttributeBoolean('WasActive', true);
 
         // Andere Wallbox gewählt -> alles zurücksetzen
         if ($chargerID !== $this->ReadAttributeString('InitCharger')) {
@@ -199,6 +199,11 @@ class EaseeWallbox extends IPSModule
                     return;
                 case 'FormLoxoneMode':
                     break;
+                case 'TimerInit':
+                    // Nur Anzeige: Werte per Push abonnieren (kostet keine Abfragen, sendet nichts an die Wallbox)
+                    $this->SetTimerInterval('TimerInit', 0);
+                    $this->Subscribe();
+                    return;
                 default:
                     if (strpos($Ident, 'Timer') === 0) {
                         $this->StopTimers();
@@ -396,7 +401,7 @@ class EaseeWallbox extends IPSModule
             $state = $this->GetBuffer('PushConnected') === '1' ? '● Verbunden' : '● Verbunden (ohne Push)';
         }
         if (!$this->ReadPropertyBoolean('ModuleActive')) {
-            $control = 'Modul aus – Steuerung nur über die Easee-App';
+            $control = 'nur Anzeige („Modul aktiv“ ist aus)';
         } elseif (!(bool) $this->Val('ChargingAllowed', true)) {
             $control = 'Laden gesperrt';
         } else {
@@ -966,9 +971,8 @@ class EaseeWallbox extends IPSModule
         }
         $this->WriteAttributeString('LastSent', '');
         // Push-Werte weiter anzeigen (kostet keine Abfragen)
-        if ($this->ChargerID() !== '' && $this->ParentID() > 0) {
-            $this->Subscribe();
-        }
+        // Kurz verzögert, damit die Cloud-Instanz nach Neustart oder Update schon bereit ist
+        $this->SetTimerInterval('TimerInit', 1000);
         $this->SetStatus(104);
     }
 

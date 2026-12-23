@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.1 (Build 28, 23.12.2026)
+**Aktuelle Version:** 1.1 (Build 29, 23.12.2026)
 
 ## Warum Cloud?
 
@@ -38,14 +38,19 @@ Voraussetzung: Symcon 9.0 oder neuer, Easee-Konto mit Zugriff auf die Wallbox, I
 
 1. Instanz **Easee Wallbox** anlegen.
 2. In der Instanz **Easee Cloud** unter **„Zugangsdaten“**: Benutzer und Passwort der Easee-App eintragen → „Verbindung testen“. Das Ergebnis mit den Seriennummern der Wallboxen steht direkt unter dem Button.
-3. In der Instanz **Easee Wallbox** unter **„Einrichtung“**: Seriennummer eintragen, Einheit (kW/W) und Regelmodus wählen.
-4. Button **„Phasenmodus der Wallbox auf Automatisch“** einmal drücken (nötig für die automatische Phasenumschaltung).
+3. In der Instanz **Easee Wallbox** unter **„Einrichtung“**: Seriennummer eintragen, Einheit (kW/W) und Regelmodus wählen. Ab jetzt werden die Werte angezeigt.
+4. Zum **Steuern** den Schalter **„Modul aktiv“** einschalten – er ist bei neuen Instanzen aus.
+5. Button **„Phasenmodus der Wallbox auf Automatisch“** einmal drücken (nötig für die automatische Phasenumschaltung).
 
 **Überblick oben im Formular:** Ganz oben steht in einer Zeile das Wichtigste – bei der Wallbox Verbindung, Status, Leistung, Phasen, Vorgabe, Ladevorgang, letzte Aktualisierung und ob Symcon steuern darf; darunter Seriennummer, Regelmodus und Firmware. Bei der Cloud: Push-Verbindung (seit wann), Abfragen der letzten 5 Minuten, Anzahl Wallboxen im Konto und letzte Anfrage. Fehlt noch etwas, steht dort, was als Nächstes zu tun ist. „Einrichtung“ bzw. „Zugangsdaten“ sind aufgeklappt, solange die Einrichtung fehlt, danach zugeklappt. Der Überblick wird beim Öffnen des Formulars erstellt.
 
 ## Modul ein-/ausschalten
 
-Ganz oben in der Wallbox-Instanz: **„Modul aktiv“**. Ausschalten und „Änderungen übernehmen“ – dann fragt das Modul nichts mehr ab, sendet nichts und regelt nicht. Die Werte (Status, Leistung, Phasen …) kommen weiter per Push, z. B. zum Beobachten eines Tests mit der Easee-App.
+Oben in der Wallbox-Instanz: **„Modul aktiv“**. Bei **neuen Instanzen ist der Schalter aus** (seit Build 29): Die Werte werden angezeigt, Symcon sendet aber nichts an die Wallbox. Bestehende Instanzen behalten ihre Einstellung.
+
+> **Achtung bei mehreren Wallboxen:** Das Modul ist für **eine einzelne Wallbox am eigenen Stromkreis** ausgelegt und nur so getestet. Es gibt den Strom für den ganzen Stromkreis vor und korrigiert Abweichungen – auch ohne eigene Vorgabe hält es den vorgefundenen Strom fest. Hängen mehrere Stationen am Stromkreis oder regelt ein Lastmanagement bzw. Equalizer, den Schalter **aus** lassen und das Modul nur zur Anzeige nutzen.
+
+Ausschalten und „Änderungen übernehmen“ – dann fragt das Modul nichts mehr ab, sendet nichts und regelt nicht. Die Werte (Status, Leistung, Phasen …) kommen weiter per Push, z. B. zum Beobachten eines Tests mit der Easee-App.
 
 - **„Wenn „Modul aktiv“ ausgeschaltet wird: Ladestrom-Vorgabe von Symcon aufheben“** (Standard an): Beim Ausschalten des Moduls (nicht der Wallbox) wird die letzte Vorgabe des Moduls aufgehoben, die Wallbox verhält sich wie ohne Symcon. Ein angestecktes Auto lädt dann mit der Leistung, die in der Easee-App eingestellt ist (oft voll).
 - Vorgaben, die im ausgeschalteten Zustand kommen (z. B. aus Loxone), werden gemerkt und beim Einschalten gesendet.
@@ -133,7 +138,7 @@ Wer einen Easee Equalizer hat, kann ihn als eigene Instanz **Easee Equalizer** a
 | Letzter Leistungswert | Zeitpunkt der Messung bei Easee – zeigt, wie alt der Wert ist |
 
 - Die Instanz verändert nichts am Equalizer.
-- **Aktualität:** Wie oft neue Werte kommen, bestimmt Easee. Nach Berichten von Nutzern kommen große Änderungen sofort, bei gleichmäßiger Leistung kann es einige Minuten dauern; Zählerstände kommen deutlich seltener. Zum Erkennen von Überschuss geeignet, für eine schnelle Regelung nicht.
+- **Aktualität:** Wie oft neue Werte kommen, bestimmt Easee. Im ersten Praxistest kam die Leistung mehrmals pro Minute, nach Berichten anderer Nutzer kann es bei gleichmäßigem Verbrauch auch einige Minuten dauern; Zählerstände kommen deutlich seltener. Zum Erkennen von Überschuss geeignet, für eine schnelle Regelung nicht.
 - Noch in Erprobung (Beta): Der Autor hat selbst keinen Equalizer, Rückmeldungen sind willkommen.
 
 ## Regelmodus
@@ -226,12 +231,12 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 2. Cloud-Instanz: „Verbindung testen“.
 3. Wallbox-Instanz: Seriennummer eintragen, Werte beobachten. Kommen sie per Push? Das zeigt die Variable „Push verbunden“ in der Cloud-Instanz.
 4. Ohne Auto: „Berechnung anzeigen“ mit verschiedenen Vorgaben.
-5. Mit Auto: Vorgabe 2 kW (1-phasig), 7 kW (3-phasig), wieder 2 kW, dann 0 (Pause).
+5. „Modul aktiv“ einschalten. Mit Auto: Vorgabe 2 kW (1-phasig), 7 kW (3-phasig), wieder 2 kW, dann 0 (Pause).
 6. Erst dann mit der übergeordneten Regelung (z. B. Loxone) verbinden.
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 28) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 29) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 

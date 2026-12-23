@@ -24,7 +24,7 @@
         },
         {
             "type": "Label",
-            "caption": "Die Instanz liest nur mit und verändert nichts am Equalizer. Wie oft neue Werte kommen, bestimmt Easee: große Änderungen meist sofort, sonst kann es einige Minuten dauern. Zählerstände kommen deutlich seltener."
+            "caption": "Die Instanz liest nur mit und verändert nichts am Equalizer. Wie oft neue Werte kommen, bestimmt Easee: Leistung meist mehrmals pro Minute, bei gleichmäßigem Verbrauch auch seltener. Zählerstände kommen deutlich seltener."
         }
     ],
     "actions": [
