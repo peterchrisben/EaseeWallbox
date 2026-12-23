@@ -1021,7 +1021,7 @@ class EaseeWallbox extends IPSModule
 
     /**
      * Steuerung ausschalten: keine Abfragen, keine Befehle, kein Wächter. Die Vorgabe des Moduls wird einmal aufgehoben
-     * (auch eine Pause bzw. „Laden gesperrt“) – danach gilt die Einstellung der Easee-App.
+     * (auch eine Pause bzw. „Laden gesperrt“) – danach gelten die in Easee hinterlegten Grenzen.
      */
     private function SwitchOff(): void
     {
@@ -1048,8 +1048,8 @@ class EaseeWallbox extends IPSModule
     }
 
     /**
-     * Vorgabe aufheben: Höchststrom auf allen Phasen mit 1 min Ablaufzeit, danach gilt wieder die normale
-     * Circuit-Einstellung. Klappt das nicht, folgen weitere Versuche (RELEASE_RETRY), danach eine Warnung im Log.
+     * Vorgabe aufheben: Höchststrom auf allen Phasen mit 1 min Ablaufzeit, danach gilt laut
+     * Easee offlineMaxCircuitCurrent des Stromkreises. Klappt das nicht, folgen weitere Versuche (RELEASE_RETRY), danach eine Warnung im Log.
      */
     private function ReleaseLimit(): void
     {

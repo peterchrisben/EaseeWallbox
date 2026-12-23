@@ -45,11 +45,15 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Beim Ausschalten gibt Symcon die Wallbox frei: Danach gilt die Einstellung der Easee-App, ein angestecktes Auto kann sofort voll laden – auch wenn das Laden vorher gesperrt war. Nur das Laden stoppen: „Laden erlaubt“ ausschalten oder 0 kW vorgeben."
+                    "caption": "Beim Ausschalten gibt Symcon die Wallbox frei: Ein angestecktes Auto kann dann sofort voll laden, auch wenn es vorher gesperrt war."
                 },
                 {
                     "type": "Label",
-                    "caption": "Achtung: Nur für eine einzelne Wallbox am eigenen Stromkreis einschalten. Die Vorgabe gilt für den ganzen Stromkreis – hängen dort mehrere Stationen, betrifft sie alle."
+                    "caption": "Nur das Laden stoppen: „Laden erlaubt“ ausschalten oder 0 kW vorgeben."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Nur für eine einzelne Wallbox ohne Equalizer: Hängen mehrere an derselben Zuleitung, gilt die Ladeleistung für alle zusammen."
                 }
             ]
         },
@@ -331,7 +335,11 @@
             "items": [
                 {
                     "type": "Label",
-                    "caption": "Ablaufzeit der Stromvorgabe: Nach Ablauf gilt wieder der normale Circuit-Strom der Wallbox (ohne Equalizer meist volle Leistung!). 0 = kein Ablauf (empfohlen). Bei Ablaufzeit sendet das Modul die Vorgabe rechtzeitig erneut."
+                    "caption": "Ablaufzeit der Vorgabe: 0 = kein Ablauf (empfohlen). Sonst sendet das Modul die Vorgabe rechtzeitig vor dem Ablauf erneut."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Fällt Symcon aus, gilt nach dem Ablauf der Strom, der in Easee für den Betrieb ohne Cloud hinterlegt ist – das kann volle Leistung sein."
                 },
                 {
                     "type": "NumberSpinner",

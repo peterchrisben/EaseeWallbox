@@ -5,7 +5,7 @@ Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energieman
 
 Entwickelt und getestet mit einer Easee Home. Mit **Easee Charge** hat ein Nutzer die Anzeige bestätigt, das Steuern ist dort noch ungetestet.
 
-**Aktuelle Version:** 1.1 (Build 31, 23.12.2026)
+**Aktuelle Version:** 1.1 (Build 32, 23.12.2026)
 
 ## Warum Cloud?
 
@@ -50,7 +50,7 @@ Voraussetzung: Symcon 9.0 oder neuer, Easee-Konto mit Zugriff auf die Wallbox, I
 
 In der Wallbox-Instanz gibt es den Bereich **„Steuerung (freigegeben)“** bzw. **„Steuerung (nicht freigegeben)“** mit dem Häkchen **„Steuerung freigeben – Ladeleistung aus Symcon vorgeben“** (bis Build 30: „Modul aktiv“). Bei **neuen Instanzen ist es aus** (seit Build 29). Bestehende Instanzen behalten ihre Einstellung.
 
-> **Achtung bei mehreren Wallboxen:** Das Modul ist für **eine einzelne Wallbox am eigenen Stromkreis** ausgelegt und nur so getestet. Es gibt den Strom für den ganzen Stromkreis vor und korrigiert Abweichungen – auch ohne eigene Vorgabe hält es den vorgefundenen Strom fest. Hängen mehrere Stationen am Stromkreis oder regelt ein Lastmanagement bzw. Equalizer, die Steuerung **nicht freigeben** und das Modul nur zur Anzeige nutzen.
+> **Achtung bei mehreren Wallboxen:** Das Modul ist für **eine einzelne Wallbox am eigenen Stromkreis** ausgelegt und nur so getestet. Das Modul rechnet die Ladeleistung in Ampere um und gibt sie bei Easee dem ganzen Stromkreis vor, nicht der einzelnen Wallbox – mehrere Stationen müssen sie sich also teilen. Außerdem korrigiert es Abweichungen – auch ohne eigene Vorgabe hält es den vorgefundenen Strom fest. Hängen mehrere Stationen am Stromkreis oder regelt ein Lastmanagement bzw. Equalizer, die Steuerung **nicht freigeben** und das Modul nur zur Anzeige nutzen.
 
 **Nicht freigegeben (nur Anzeige):**
 
@@ -62,7 +62,7 @@ In der Wallbox-Instanz gibt es den Bereich **„Steuerung (freigegeben)“** bzw
 **Beim Ausschalten** (Häkchen weg, „Änderungen übernehmen“) gibt Symcon die Wallbox ab:
 
 1. Regelung, Wächter und Abfragen stoppen sofort.
-2. Die letzte Vorgabe wird aufgehoben. Dazu sendet das Modul einmal den „Höchststrom je Phase“ (Standard 16 A) auf allen drei Phasen mit 1 Minute Ablaufzeit. Danach gilt die normale Einstellung der Wallbox bzw. der Easee-App.
+2. Die letzte Vorgabe wird aufgehoben. Dazu sendet das Modul einmal den „Höchststrom je Phase“ (Standard 16 A) auf allen drei Phasen mit 1 Minute Ablaufzeit. Danach gilt laut Easee der Strom, der für den Stromkreis für den Betrieb ohne Cloud hinterlegt ist (`offlineMaxCircuitCurrent`). Ist er niedrig eingestellt, lädt das Auto entsprechend langsamer.
 3. „Letzter Befehl“ zeigt „Steuerung ausgeschaltet – Vorgabe aufgehoben“.
 
 | Zustand vorher | Nach dem Ausschalten, Auto angesteckt |
@@ -273,18 +273,18 @@ Die Befehle an die Wallbox wirken nur mit freigegebener Steuerung. `EASEE_SetCha
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 31) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 32) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 
 - **Cloud-Abhängigkeit:** Ohne Internet oder bei einer Störung der Easee-Cloud kann das Modul nichts senden. Die Wallbox lädt dann mit der zuletzt gesendeten Vorgabe weiter (bis zum Abstecken oder bis zur eingestellten Ablaufzeit). Beim Wiederverbinden holt das Modul den Stand nach.
-- **Ablaufzeit** (Bereich „Sicherheit“, Standard 0 = kein Ablauf): Mit einer Ablaufzeit gilt eine Vorgabe nur so viele Minuten, das Modul sendet sie rechtzeitig neu. Fällt Symcon aus, gilt danach die normale Einstellung der Wallbox – ein angestecktes Auto kann dann voll laden, auch nach einer Pause.
+- **Ablaufzeit** (Bereich „Sicherheit“, Standard 0 = kein Ablauf): Mit einer Ablaufzeit gilt eine Vorgabe nur so viele Minuten, das Modul sendet sie rechtzeitig neu. Fällt Symcon aus, gilt nach dem Ablauf der Strom, der in Easee für den Betrieb ohne Cloud hinterlegt ist (`offlineMaxCircuitCurrent`) – ein angestecktes Auto kann dann je nach Einstellung voll laden, auch nach einer Pause.
 - **Push:** Werte kommen über den WebSocket Client sofort. Bricht die Verbindung ab, verbindet das Modul selbst neu und meldet längere Ausfälle im Log.
 
 ## Noch offen
 
 - Ob die Wallbox 0,1-A-Schritte umsetzt (Standard: 1 A).
-- Ausschalten der Steuerung mit angestecktem Auto: Easee beschreibt nicht ausdrücklich, was nach der 1 Minute Ablaufzeit gilt.
+- Ausschalten der Steuerung mit angestecktem Auto: an der Wallbox prüfen, mit welcher Leistung es nach der 1 Minute Ablaufzeit weiterlädt.
 - Anstecken bzw. Einschalten der Wallbox bei Vorgabe 0 noch einmal ausführlich prüfen.
 
 Rückmeldungen bitte im Symcon-Forum oder als GitHub-Issue.

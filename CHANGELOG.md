@@ -2,6 +2,16 @@
 
 ## Version 1.1
 
+### Build 32 (23.12.2026)
+
+#### Geändert
+- Hinweise im Bereich „Steuerung“ gekürzt und verständlicher: Der Text zum Ausschalten war im Formular abgeschnitten, der Hinweis zu mehreren Wallboxen spricht jetzt von Ladeleistung statt Stromkreis und nennt auch den Equalizer.
+- Hinweis zur Ablaufzeit (Bereich „Sicherheit“) berichtigt: Nach dem Ablauf gilt der Strom, der in Easee für den Betrieb ohne Cloud hinterlegt ist.
+
+#### Dokumentation
+- README: erklärt, warum die Vorgabe bei mehreren Wallboxen an derselben Zuleitung für alle gilt.
+- README: berichtigt, welcher Strom nach dem Ausschalten der Steuerung und nach der Ablaufzeit gilt.
+
 ### Build 31 (23.12.2026)
 
 #### Geändert
