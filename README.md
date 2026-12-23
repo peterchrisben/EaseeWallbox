@@ -3,7 +3,7 @@
 Symcon-Bibliothek für die **Easee Home** Wallbox über die Easee-Cloud.
 Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energiemanager). Für den Wallbox-Baustein von Loxone gibt es eine passende Darstellung.
 
-**Aktuelle Version:** 1.1 (Build 29, 23.12.2026)
+**Aktuelle Version:** 1.1 (Build 30, 23.12.2026)
 
 ## Warum Cloud?
 
@@ -141,6 +141,14 @@ Wer einen Easee Equalizer hat, kann ihn als eigene Instanz **Easee Equalizer** a
 - **Aktualität:** Wie oft neue Werte kommen, bestimmt Easee. Im ersten Praxistest kam die Leistung mehrmals pro Minute, nach Berichten anderer Nutzer kann es bei gleichmäßigem Verbrauch auch einige Minuten dauern; Zählerstände kommen deutlich seltener. Zum Erkennen von Überschuss geeignet, für eine schnelle Regelung nicht.
 - Noch in Erprobung (Beta): Der Autor hat selbst keinen Equalizer, Rückmeldungen sind willkommen.
 
+## Verbindung mit KNX über connect2KNX
+
+Wer [connect2KNX](https://github.com/peterchrisben/connect2KNX-Dokumentation) nutzt, kann dort eine Instanz **Easee Wallbox** oder **Easee Equalizer** auswählen. Beide beschreiben ihre Variablen selbst: connect2KNX schlägt gleich den passenden KNX-Datentyp vor und zeigt bei Zuständen wie „Status“, was die Zahlen bedeuten (z. B. 3 = Lädt). Nur die Gruppenadressen trägt man selbst ein.
+
+- Angeboten werden nur Variablen, die in der Instanz angelegt sind.
+- Steuern über KNX (Ziel-Ladeleistung, Laden erlaubt, Phasenwahl) wirkt nur, wenn **„Modul aktiv“** eingeschaltet ist.
+- Ohne connect2KNX ändert sich nichts.
+
 ## Regelmodus
 
 **Beim ersten Verbinden** sendet das Modul nichts an die Wallbox. Es übernimmt den aktuellen Strom der Wallbox als „Ziel-Ladeleistung (Tp)“ (z. B. 16 A × 3 Phasen → 11,04 kW). Erst wenn du oder Loxone eine Vorgabe setzt, regelt das Modul.
@@ -219,6 +227,7 @@ EASEE_ConnectorInfo(int $InstanzID);                       // Schnittstelle für
 EASEE_ConnectorState(int $InstanzID, string $Type);        // Zustand für „Wallbox“ (JSON, kW/kWh)
 EASEE_ConnectorCommand(int $InstanzID, string $Type, string $Command, float $Value); // „limit“ kW / „enable“ 1/0
 EASEE_ConnectorLink(int $InstanzID, string $Type, int $ControllerID, bool $Linked);  // nur Anzeige „Gesteuert von“
+EASEE_GetKNXDescription(int $InstanzID);                   // Beschreibung für connect2KNX (JSON), auch EASEEEQ_GetKNXDescription
 EASEEEQ_Update(int $InstanzID);                            // Equalizer: Werte jetzt abfragen
 EASEECLOUD_TestConnection(int $InstanzID);
 EASEECLOUD_ReconnectPush(int $InstanzID);
@@ -236,7 +245,7 @@ EASEECLOUD_ReconnectPush(int $InstanzID);
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 29) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 30) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 

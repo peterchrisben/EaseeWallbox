@@ -7,6 +7,7 @@ require_once __DIR__ . '/../libs/EaseeEMS.php'; // EMS: Schnittstelle für Energ
 require_once __DIR__ . '/../libs/EaseeConnector.php'; // Connector: Schnittstelle für Steuerbausteine
 require_once __DIR__ . '/../libs/EaseeVersion.php';
 require_once __DIR__ . '/../libs/EaseeForm.php';
+require_once __DIR__ . '/../libs/EaseeKNX.php';
 require_once __DIR__ . '/../libs/EaseeSelection.php'; // Variablen auswählen
 
 /**
@@ -18,6 +19,7 @@ require_once __DIR__ . '/../libs/EaseeSelection.php'; // Variablen auswählen
  */
 class EaseeWallbox extends IPSModule
 {
+    use EaseeKNX;
     use EaseeEMS; // EMS: Schnittstelle für Energiemanager (libs/EaseeEMS.php)
     use EaseeConnector; // Connector: Schnittstelle für Steuerbausteine (libs/EaseeConnector.php)
     use EaseeSelection; // Variablen auswählen (libs/EaseeSelection.php)
@@ -541,6 +543,47 @@ class EaseeWallbox extends IPSModule
     // ---------------------------------------------------------------------
     // Variablen
     // ---------------------------------------------------------------------
+
+    /** Beschreibung der Variablen für connect2KNX (JSON), '' = nichts anzubieten. */
+    public function GetKNXDescription(): string
+    {
+        return $this->KNXDescription('Wallbox', [
+            'TargetPower'        => 'power',
+            'ChargingAllowed'    => 'switch',
+            'PhaseSelection'     => 'mode',
+            'Status'             => 'status',
+            'VehicleConnected'   => 'state',
+            'Charging'           => 'state',
+            'Power'              => 'power',
+            'PowerW'             => 'power',
+            'SessionEnergy'      => 'energy',
+            'LifetimeEnergy'     => 'energy',
+            'ActivePhases'       => 'number',
+            'CurrentL1'          => 'current',
+            'CurrentL2'          => 'current',
+            'CurrentL3'          => 'current',
+            'CurrentN'           => 'current',
+            'Voltage'            => 'voltage',
+            'VoltageL1'          => 'voltage',
+            'VoltageL2'          => 'voltage',
+            'VoltageL3'          => 'voltage',
+            'SetCurrent'         => 'current',
+            'SetPhases'          => 'number',
+            'ReasonNoCurrent'    => 'status',
+            'ChargerCurrent'     => 'current',
+            'ChargerEnabled'     => 'switch',
+            'CableLockPermanent' => 'switch',
+            'CableLocked'        => 'state',
+            'ChargerPhaseMode'   => 'status',
+            'Online'             => 'state',
+            'ErrorCode'          => 'number'
+        ], [
+            'PhaseSelection'   => EaseeCalc::PHASE_SELECTION,
+            'Status'           => EaseeCalc::OP_MODES,
+            'ReasonNoCurrent'  => EaseeCalc::REASONS,
+            'ChargerPhaseMode' => EaseeCalc::CHARGER_PHASE_MODES
+        ]);
+    }
 
     private function RegisterVariables(): void
     {

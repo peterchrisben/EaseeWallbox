@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/EaseeVersion.php';
 require_once __DIR__ . '/../libs/EaseeForm.php';
+require_once __DIR__ . '/../libs/EaseeKNX.php';
 
 /**
  * Easee Equalizer (Gerät unter Easee Cloud) – nur lesen: Netzbezug, Einspeisung, Zählerstände.
  */
 class EaseeEqualizer extends IPSModule
 {
+    use EaseeKNX;
+
     private const SPLITTER = '{5FD11832-BF89-40A8-B49B-405783EEB6B5}';
     private const TO_PARENT = '{2B9E74AC-9022-4EC7-B69F-1DAA196FCFF2}';
 
@@ -105,6 +108,18 @@ class EaseeEqualizer extends IPSModule
     public function Update(): bool
     {
         return $this->Poll();
+    }
+
+    /** Beschreibung der Variablen für connect2KNX (JSON), '' = nichts anzubieten. */
+    public function GetKNXDescription(): string
+    {
+        return $this->KNXDescription('Stromzähler', [
+            'GridPower'    => 'power',
+            'ImportPower'  => 'power',
+            'ExportPower'  => 'power',
+            'ImportEnergy' => 'energy',
+            'ExportEnergy' => 'energy'
+        ]);
     }
 
     public function ReceiveData($JSONString)

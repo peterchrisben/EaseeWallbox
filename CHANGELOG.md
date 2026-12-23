@@ -2,6 +2,15 @@
 
 ## Version 1.1
 
+### Build 30 (23.12.2026)
+
+#### Neu
+- **Verbindung mit KNX über connect2KNX:** Easee Wallbox und Easee Equalizer beschreiben ihre Variablen selbst. connect2KNX schlägt damit den passenden KNX-Datentyp vor und zeigt bei Zuständen die Bedeutung der Zahlen. Ohne connect2KNX ändert sich nichts.
+- An Variablen, Bedienung und Einstellungen ändert sich nichts.
+
+#### Dokumentation
+- README: Abschnitt „Verbindung mit KNX über connect2KNX“.
+
 ### Build 29 (23.12.2026)
 
 #### Geändert
