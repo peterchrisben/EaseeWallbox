@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/EaseeVersion.php';
 require_once __DIR__ . '/../libs/EaseeForm.php';
+require_once __DIR__ . '/../libs/EaseeHelp.php';
 
 /**
  * Easee Cloud (Splitter)
@@ -41,6 +42,7 @@ class EaseeCloud extends IPSModule
         $this->RegisterAttributeString('AccessToken', '');
         $this->RegisterAttributeString('RefreshToken', '');
         $this->RegisterAttributeInteger('TokenExpires', 0);
+        $this->RegisterAttributeInteger('TokenMargin', 300);   // so lange vor dem Ablauf wird erneuert (Sekunden)
         $this->RegisterAttributeString('TokenUser', '');
         $this->RegisterAttributeInteger('BlockedUntil', 0);
         $this->RegisterAttributeInteger('Backoff', 0);
@@ -129,6 +131,13 @@ class EaseeCloud extends IPSModule
         $form = json_decode((string) file_get_contents(__DIR__ . '/form.json'), true);
         $form = $this->OverviewForm(is_array($form) ? $form : []);
         $form = EaseeForm::Set($form, 'PushLogList', ['values' => $this->PushLogRows()]);
+        // Bereich „Push“: Zustand im Titel, offen nur bei einer Störung
+        $down = $this->ReadPropertyBoolean('UsePush') && $this->GetBuffer('PushConnected') !== '1' && $this->ReadAttributeInteger('PushDownSince') > 0;
+        $form = EaseeForm::Set($form, 'PushPanel', [
+            'caption'  => 'Push (' . (!$this->ReadPropertyBoolean('UsePush') ? 'aus' : ($this->GetBuffer('PushConnected') === '1' ? 'verbunden' : 'getrennt')) . ')',
+            'expanded' => $down
+        ]);
+        $form = EaseeHelp::Append($form, EaseeHelp::CLOUD);
         return json_encode(EaseeVersion::Append($form));
     }
 
@@ -515,20 +524,32 @@ class EaseeCloud extends IPSModule
     {
         $now = time();
         $token = $this->ReadAttributeString('AccessToken');
-        if ($token !== '' && $this->ReadAttributeInteger('TokenExpires') - 300 > $now) {
+        if ($token !== '' && $this->ReadAttributeInteger('TokenExpires') - $this->ReadAttributeInteger('TokenMargin') > $now) {
             return $token;
         }
 
         // 1. Versuch: Refresh-Token (nur einmal gültig!)
         $refresh = $this->ReadAttributeString('RefreshToken');
         if ($refresh !== '' && $token !== '') {
-            $res = $this->Http('POST', self::API . '/api/accounts/refresh_token', ['accessToken' => $token, 'refreshToken' => $refresh], '');
-            if ($res['code'] >= 200 && $res['code'] < 300 && $this->StoreTokens($res['body'])) {
-                $this->SendDebug('Token', 'Access-Token erneuert', 0);
-                return $this->ReadAttributeString('AccessToken');
+            if ((int) $this->GetBuffer('RefreshRetry') <= $now) {
+                $res = $this->Http('POST', self::API . '/api/accounts/refresh_token', ['accessToken' => $token, 'refreshToken' => $refresh], '');
+                if ($res['code'] >= 200 && $res['code'] < 300 && $this->StoreTokens($res['body'])) {
+                    $this->SendDebug('Token', 'Access-Token erneuert', 0);
+                    return $this->ReadAttributeString('AccessToken');
+                }
+                if ($res['code'] === 0 || $res['code'] === 429 || $res['code'] >= 500) {
+                    // Easee antwortet gerade nicht: Token behalten und in einer Minute noch einmal versuchen
+                    $this->SetBuffer('RefreshRetry', (string) ($now + 60));
+                    $this->PushLog('Token erneuern: Easee antwortet nicht (HTTP ' . $res['code'] . ') – neuer Versuch folgt');
+                } else {
+                    $this->SendDebug('Token', 'Erneuerung abgelehnt (HTTP ' . $res['code'] . '), neue Anmeldung', 0);
+                    $this->ClearTokens();
+                    $token = '';
+                }
             }
-            $this->SendDebug('Token', 'Erneuerung fehlgeschlagen (HTTP ' . $res['code'] . '), neue Anmeldung', 0);
-            $this->ClearTokens();
+            if ($token !== '' && $this->ReadAttributeInteger('TokenExpires') > time() + 10) {
+                return $token; // noch gültig – kurze Aussetzer fallen so nicht auf
+            }
         }
 
         // 2. Versuch: Anmeldung mit Benutzer/Passwort
@@ -579,6 +600,8 @@ class EaseeCloud extends IPSModule
         $this->WriteAttributeString('AccessToken', (string) $data['accessToken']);
         $this->WriteAttributeString('RefreshToken', (string) ($data['refreshToken'] ?? ''));
         $this->WriteAttributeInteger('TokenExpires', time() + max(600, $expiresIn));
+        $this->WriteAttributeInteger('TokenMargin', min(900, intdiv(max(600, $expiresIn), 6)));
+        $this->SetBuffer('RefreshRetry', '0');
         $this->SetValue('LoggedIn', true);
         return true;
     }

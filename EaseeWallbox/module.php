@@ -7,6 +7,7 @@ require_once __DIR__ . '/../libs/EaseeEMS.php'; // EMS: Schnittstelle für Energ
 require_once __DIR__ . '/../libs/EaseeConnector.php'; // Connector: Schnittstelle für Steuerbausteine
 require_once __DIR__ . '/../libs/EaseeVersion.php';
 require_once __DIR__ . '/../libs/EaseeForm.php';
+require_once __DIR__ . '/../libs/EaseeHelp.php';
 require_once __DIR__ . '/../libs/EaseeKNX.php';
 require_once __DIR__ . '/../libs/EaseeSelection.php'; // Variablen auswählen
 
@@ -377,6 +378,7 @@ class EaseeWallbox extends IPSModule
         ]);
         $form = $this->SelectionForm($form); // Variablen auswählen: Liste füllen
         $form = $this->OverviewForm($form);  // Überblickszeile + Einrichtung
+        $form = EaseeHelp::Append($form, EaseeHelp::WALLBOX);
         return json_encode(EaseeVersion::Append($form));
     }
 

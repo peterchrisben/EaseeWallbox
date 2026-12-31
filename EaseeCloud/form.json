@@ -46,24 +46,20 @@
             "caption": ""
         },
         {
-            "type": "Button",
-            "caption": "Push neu verbinden",
-            "onClick": "EASEECLOUD_ReconnectPush($id);"
-        },
-        {
             "type": "ExpansionPanel",
-            "name": "PushLogPanel",
-            "caption": "Push-Verlauf (für die Fehlersuche)",
+            "name": "PushPanel",
+            "caption": "Push",
             "expanded": false,
             "items": [
                 {
-                    "type": "Label",
-                    "caption": "Letzte Verbindungen und Fehler der Push-Verbindung, neueste oben. Stand beim Öffnen des Formulars."
+                    "type": "Button",
+                    "caption": "Push neu verbinden",
+                    "onClick": "EASEECLOUD_ReconnectPush($id);"
                 },
                 {
                     "type": "List",
                     "name": "PushLogList",
-                    "caption": "Push-Verlauf",
+                    "caption": "Push-Verlauf (neueste oben, Stand beim Öffnen)",
                     "rowCount": 8,
                     "add": false,
                     "delete": false,

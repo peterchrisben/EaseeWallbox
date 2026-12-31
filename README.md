@@ -5,7 +5,7 @@ Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energieman
 
 Entwickelt und getestet mit einer Easee Home. Mit **Easee Charge** hat ein Nutzer die Anzeige bestätigt, das Steuern ist dort noch ungetestet.
 
-**Aktuelle Version:** 1.1 (Build 33, 31.12.2026)
+**Aktuelle Version:** 1.1 (Build 34, 31.12.2026)
 
 ## Warum Cloud?
 
@@ -36,6 +36,8 @@ https://github.com/peterchrisben/EaseeWallbox
 
 Voraussetzung: Symcon 9.0 oder neuer, Easee-Konto mit Zugriff auf die Wallbox, Internetverbindung.
 
+<a id="hilfe-einrichtung"></a>
+
 ## Einrichtung
 
 1. Instanz **Easee Wallbox** anlegen.
@@ -44,7 +46,11 @@ Voraussetzung: Symcon 9.0 oder neuer, Easee-Konto mit Zugriff auf die Wallbox, I
 4. Zum **Steuern** im Bereich **„Steuerung“** das Häkchen **„Steuerung freigeben – Ladeleistung aus Symcon vorgeben“** setzen und übernehmen – es ist bei neuen Instanzen aus.
 5. Button **„Phasenmodus der Wallbox auf Automatisch“** einmal drücken (nötig für die automatische Phasenumschaltung, geht nur mit freigegebener Steuerung).
 
+**Hilfe im Formular:** Jeder Bereich hat ganz unten „Hilfe zu diesem Abschnitt“ mit kurzen Erklärungen und dem Knopf „In der Doku lesen“, der zur passenden Stelle hier führt.
+
 **Überblick oben im Formular:** Ganz oben steht in einer Zeile das Wichtigste – bei der Wallbox Verbindung, Status, Leistung, Phasen, Vorgabe, Ladevorgang, letzte Aktualisierung und ob die Steuerung freigegeben ist; darunter Seriennummer, Regelmodus und Firmware. Bei der Cloud: Push-Verbindung (seit wann), Abfragen der letzten 5 Minuten, Anzahl Wallboxen im Konto und letzte Anfrage. Fehlt noch etwas, steht dort, was als Nächstes zu tun ist. „Einrichtung“ bzw. „Zugangsdaten“ sind aufgeklappt, solange die Einrichtung fehlt, danach zugeklappt. Der Überblick wird beim Öffnen des Formulars erstellt.
+
+<a id="hilfe-steuerung"></a>
 
 ## Steuerung freigeben
 
@@ -77,6 +83,8 @@ In der Wallbox-Instanz gibt es den Bereich **„Steuerung (freigegeben)“** bzw
 - **Instanz löschen oder Seriennummer entfernen:** Dabei wird nichts aufgehoben. Deshalb vorher die Steuerung ausschalten.
 
 **Beim Einschalten** liest das Modul die Wallbox neu ein und sendet die gemerkte Vorgabe. Gab es noch nie eine, übernimmt es den aktuellen Strom der Wallbox (siehe „Regelmodus“).
+
+<a id="hilfe-loxone"></a>
 
 ## Darstellung für Loxone
 
@@ -117,6 +125,8 @@ Mit der Einstellung **„Zählerstand zwischen den Cloud-Updates fortschreiben�
 - Im Debug zeigt „Zählerstand“ jeden Cloud-Wert und jeden Neustart des Ladevorgangs – so lässt sich prüfen, wie nah die Fortschreibung am echten Wert liegt.
 - **Ohne Häkchen** wird der Cloud-Wert unverändert angezeigt (Verhalten bis Build 14). Wer einen eigenen Zähler an der Wallbox hat, braucht die Fortschreibung nicht.
 
+<a id="hilfe-ems"></a>
+
 ## NRG-Stack EMS (nur Messen)
 
 Mit **„Messwerte für das NRG-Stack EMS bereitstellen“** (Bereich „NRG-Stack EMS“, Standard aus) bietet die Instanz ihre Messwerte nach der Schnittstelle „charger“ (Version 1.13) des NRG-Stack an ([Beschreibung](https://github.com/DG65/NRGChargerHub/blob/main/docs/EIGENES_WALLBOX_MODUL.md)). Das NRG-Stack EMS ab Version 0.110.0 findet die Wallbox dann selbst über `EASEE_GetFunctions` und liest mit:
@@ -126,6 +136,8 @@ Mit **„Messwerte für das NRG-Stack EMS bereitstellen“** (Bereich „NRG-Sta
 - Zeitpunkt des letzten Kontakts zur Cloud (zählt nicht, solange die Wallbox als offline gemeldet ist)
 
 **Gesteuert wird die Wallbox darüber nicht** – das bleibt bei diesem Modul (Ziel-Ladeleistung). Das EMS bekommt dazu die Angabe „wird von einem anderen System geregelt“. Damit die Werte nie älter als 10 Minuten sind, fragt das Modul die Cloud bei eingeschaltetem Schalter spätestens alle 5 Minuten ab (kostet etwa eine Abfrage je 5 Minuten). Das gilt nur mit freigegebener Steuerung – sonst kommen die Werte allein per Push und können älter werden.
+
+<a id="hilfe-variablen"></a>
 
 ## Variablen auswählen
 
@@ -147,6 +159,8 @@ Ein Steuerbaustein (z. B. ein Modul, das die Wallbox mit einer übergeordneten S
 - `EASEE_ConnectorLink` – nur Anzeige: Solange ein Baustein verknüpft ist, zeigt die Variable **„Gesteuert von“** „Name #ID“ (mehrere mit Komma). Gelöschte Bausteine entfernt das Modul beim Übernehmen und nach dem Symcon-Start.
 
 Verknüpft wird ausschließlich im Steuerbaustein; in der Wallbox-Instanz gibt es dafür keine Einstellung.
+
+<a id="hilfe-equalizer"></a>
 
 ## Easee Equalizer (nur lesen)
 
@@ -177,7 +191,17 @@ Wer [connect2KNX](https://github.com/peterchrisben/connect2KNX-Dokumentation) nu
 
 **Direkt (Standard):** Die Vorgabe wird sofort umgesetzt. Es gibt keine Hysterese, keine Verzögerung und keine Mindeständerung. 0 bedeutet Pause.
 
-**Mit Schutzlogik:** Start- und Stoppverzögerung, verzögerter Phasenwechsel mit Mindestabstand, Mindeständerung in W. Gedacht für den Betrieb ohne übergeordnete Regelung.
+<a id="hilfe-schutzlogik"></a>
+
+**Mit Schutzlogik:** Das Modul bremst häufige Wechsel selbst. Gedacht für den Betrieb ohne übergeordnete Regelung. Einstellungen im Bereich „Schutzlogik“:
+
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| Startverzögerung | 60 s | so lange muss die Vorgabe reichen, bevor das Laden beginnt |
+| Stoppverzögerung | 120 s | so lange lädt das Auto noch mit Mindeststrom weiter, bevor es pausiert |
+| Phasenwechsel erst nach | 120 s | so lange muss die andere Phasenzahl passen, bevor umgeschaltet wird |
+| Mindestabstand zwischen Phasenwechseln | 300 s | häufiger wird nicht umgeschaltet |
+| Mindeständerung | 200 W | kleinere Änderungen werden nicht gesendet |
 
 ## Wächter: kein ungewollter Ladestart
 
@@ -190,6 +214,8 @@ Easee setzt den dynamischen Strom beim Abstecken des Fahrzeugs und beim Neustart
 - **Wallbox „angehalten“** (z. B. Pause in der Easee-App, Strombegrenzung „Dynamischer Ladestrom zu niedrig“): Soll geladen werden, setzt das Modul die Wallbox sofort fort – erst „Laden fortsetzen“, ab dem 2. Versuch Ladestrom-Freigabe direkt auf den Höchststrom. Hilft das 3-mal nicht, gibt es eine Meldung im Log und weitere Versuche nur noch alle 5 Minuten. Variable „Ladestrom-Freigabe der Wallbox“ zeigt den Wert. Hinweis: Eine Pause in der Easee-App wird dadurch aufgehoben, sobald Loxone Leistung vorgibt – Loxone hat Vorrang.
 
 Ein Anlauf von wenigen Sekunden beim Anstecken lässt sich über die Cloud nicht ganz ausschließen: Die Wallbox entscheidet selbst, und das Modul erfährt es erst per Push.
+
+<a id="hilfe-regelung"></a>
 
 ## Umrechnung Leistung → Strom (Standard: 230 V, 6–16 A, abrunden, 1 A)
 
@@ -204,6 +230,8 @@ Die Easee bekommt Ampere. Bei 1 A Auflösung sind das Stufen von ca. 230 W (1-ph
 
 Gesendet wird der dynamische Circuit-Strom je Phase (P1/P2/P3). 1-phasig bedeutet P2 = P3 = 0 A.
 
+<a id="hilfe-phasen"></a>
+
 **Phasenwechsel:** Die Easee unterbricht die Ladung dabei selbst kurz (Status „Warte auf Start“), schaltet um und lädt nach ca. 25–30 s weiter – in beide Richtungen, das Modul muss dafür nichts tun. Jeder Wechsel steht in „Letzter Befehl“ und im Debug; mit **„Phasenwechsel im Symcon-Log melden“** (Standard an) zusätzlich im Symcon-Log (als Benachrichtigung). Wer häufige Wechsel vermeiden will, nimmt den Regelmodus „Mit Schutzlogik“ (Phasenwechsel verzögert, Mindestabstand) oder begrenzt die Vorgabe in der übergeordneten Regelung.
 
 ## Ströme und Strombegrenzung
@@ -212,19 +240,25 @@ Die Easee misst den Strom an ihren Anschlussklemmen. Bei „3 Phasen + N + PE“
 
 „Strombegrenzung (Easee)“ ist die Meldung der Wallbox, was den Ladestrom gerade begrenzt (z. B. „Begrenzt durch Wallbox-Maximum“, „Dynamischer Ladestrom zu niedrig“). Sie kommt auch während des Ladens und ist kein Fehler; 0 = „Keine Begrenzung“.
 
+<a id="hilfe-push"></a>
+
 ## Push
 
 Die Werte kommen über SignalR (WebSocket). Das Modul verbindet sich zuerst **direkt** mit `streams.easee.com` (ohne vorherige Aushandlung). Kommt keine Verbindung zustande, versucht es beim nächsten Mal die Verbindung **mit Aushandlung** – und wechselt so lange hin und her, bis eine klappt (Wartezeit 10 s bis 5 min). Welche Art gerade genutzt wird, steht im Debug der Cloud-Instanz („WebSocket wird verbunden (direkt)“). Ohne Push läuft alles per Abfrage weiter, nur langsamer.
+
+**Zugangs-Token:** Das Modul erneuert es schon etwa 15 min vor dem Ablauf. Antwortet Easee dabei nicht, benutzt es das alte Token weiter und versucht es nach einer Minute wieder.
 
 **Überwachung (seit Build 11):**
 - Fällt die Verbindung aus (Server trennt, Netzwerk weg, WebSocket Client meldet einen Fehler), verbindet das Modul automatisch neu – erst nach 10 s, dann mit wachsender Wartezeit bis 5 min, unbegrenzt oft.
 - Zusätzlich prüft das Modul alle 5 min, ob Push laufen soll, aber weder verbunden noch ein Versuch geplant ist, und stößt dann einen neuen Versuch an.
 - Bleibt Push **länger als 15 min** weg, setzt das Modul die Verbindung komplett neu auf – wie mit dem Button „Push neu verbinden“, dazu mit einem frischen Zugangs-Token. Danach wieder nach 30 min, 1 h und dann alle 2 h.
-- Unten in der Cloud-Instanz zeigt **„Push-Verlauf“** die letzten Verbindungen und Fehler mit Uhrzeit. Bei Problemen hilft ein Screenshot davon am meisten.
+- Unten in der Cloud-Instanz zeigt der Bereich **„Push“** im **Push-Verlauf** die letzten Verbindungen und Fehler mit Uhrzeit. Bei Problemen hilft ein Screenshot davon am meisten.
 - Den WebSocket Client nicht von Hand einschalten oder ändern: Adresse und „Aktiv“ setzt das Modul selbst.
 - Nach **3 Fehlversuchen in Folge oder 10 min ohne Verbindung** steht eine **Fehlermeldung (rot) im Symcon-Log** und in „Letzter Fehler“ – einmal pro Ausfall. Ist die Verbindung wieder da, folgt eine **Erledigt-Meldung** „Push-Verbindung wieder hergestellt – alles läuft wieder“ – auch nach kürzeren Abbrüchen, bei denen der WebSocket Client selbst einen Fehler ins Log geschrieben hat.
 - Allgemein gilt: Auf jede Warnung oder Fehlermeldung des Moduls im Symcon-Log folgt eine Erledigt-Meldung, sobald wieder alles passt (z. B. „Wallbox folgt wieder der Vorgabe“, „Wallbox lädt wieder“). Sie erscheint als **Benachrichtigung** (lila) im Statusprotokoll der Konsole – grün einfärben können Module dort nicht.
 - In der Zwischenzeit kommen die Werte per Abfrage (lädt: alle 30 s), die Regelung läuft also weiter.
+
+<a id="hilfe-abfragen"></a>
 
 ## API-Limit
 
@@ -276,12 +310,20 @@ Die Befehle an die Wallbox wirken nur mit freigegebener Steuerung. `EASEE_SetCha
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 33) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 34) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+
+<a id="hilfe-ablaufzeit"></a>
+
+## Ablaufzeit der Vorgabe
+
+Einstellung **„Ablaufzeit“** im Bereich „Sicherheit“. Sie legt fest, was gilt, wenn Symcon ausfällt:
+
+- **0 = kein Ablauf (Standard, empfohlen):** Die letzte Vorgabe bleibt, bis das Auto abgesteckt oder die Wallbox neu gestartet wird.
+- **Mit Ablaufzeit (Minuten):** Das Modul sendet die Vorgabe rechtzeitig neu. Fällt Symcon aus, gilt nach dem Ablauf der Strom, der in Easee für den Betrieb ohne Cloud hinterlegt ist (`offlineMaxCircuitCurrent`) – ein angestecktes Auto kann dann je nach Einstellung voll laden, auch nach einer Pause.
 
 ## Gut zu wissen
 
 - **Cloud-Abhängigkeit:** Ohne Internet oder bei einer Störung der Easee-Cloud kann das Modul nichts senden. Die Wallbox lädt dann mit der zuletzt gesendeten Vorgabe weiter (bis zum Abstecken oder bis zur eingestellten Ablaufzeit). Beim Wiederverbinden holt das Modul den Stand nach.
-- **Ablaufzeit** (Bereich „Sicherheit“, Standard 0 = kein Ablauf): Mit einer Ablaufzeit gilt eine Vorgabe nur so viele Minuten, das Modul sendet sie rechtzeitig neu. Fällt Symcon aus, gilt nach dem Ablauf der Strom, der in Easee für den Betrieb ohne Cloud hinterlegt ist (`offlineMaxCircuitCurrent`) – ein angestecktes Auto kann dann je nach Einstellung voll laden, auch nach einer Pause.
 - **Push:** Werte kommen über den WebSocket Client sofort. Bricht die Verbindung ab, verbindet das Modul selbst neu und meldet längere Ausfälle im Log.
 
 ## Noch offen

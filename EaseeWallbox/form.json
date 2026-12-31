@@ -41,15 +41,7 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Aus (Standard): nur Anzeige – Symcon sendet nichts an die Wallbox, die Werte kommen per Push. Ein: Symcon gibt die Ladeleistung vor und korrigiert Abweichungen."
-                },
-                {
-                    "type": "Label",
                     "caption": "Beim Ausschalten gibt Symcon die Wallbox frei: Ein angestecktes Auto kann dann sofort voll laden, auch wenn es vorher gesperrt war."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Nur das Laden stoppen: „Laden erlaubt“ ausschalten oder 0 kW vorgeben."
                 },
                 {
                     "type": "Label",
@@ -70,10 +62,6 @@
             "expanded": true,
             "visible": true,
             "items": [
-                {
-                    "type": "Label",
-                    "caption": "Die Variablen heißen wie die Ein- und Ausgänge des Wallbox-Bausteins in Loxone Config (Kürzel in Klammern). Typ und Einheit passen zum Baustein. Eigene Namen bleiben erhalten."
-                },
                 {
                     "type": "Label",
                     "name": "LoxoneUnitHint",
@@ -120,6 +108,7 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "PowerPanel",
             "caption": "Ladeleistung und Regelung",
             "expanded": true,
             "items": [
@@ -271,16 +260,9 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "PhasePanel",
             "caption": "Phasenumschaltung",
             "items": [
-                {
-                    "type": "Label",
-                    "caption": "Die Phasenwahl (automatisch / fest 1 / fest 3) ist eine Variable der Instanz. Für die Automatik muss der Phasenmodus der Wallbox auf \"Automatisch\" stehen (Button unten)."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Beim Phasenwechsel unterbricht die Easee die Ladung selbst kurz (ca. 25–30 s), schaltet um und lädt dann weiter."
-                },
                 {
                     "type": "CheckBox",
                     "name": "LogPhaseSwitch",
@@ -290,6 +272,7 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "ProtectionPanel",
             "caption": "Schutzlogik (nur Regelmodus \"Mit Schutzlogik\")",
             "items": [
                 {
@@ -331,16 +314,9 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "SafetyPanel",
             "caption": "Sicherheit",
             "items": [
-                {
-                    "type": "Label",
-                    "caption": "Ablaufzeit der Vorgabe: 0 = kein Ablauf (empfohlen). Sonst sendet das Modul die Vorgabe rechtzeitig vor dem Ablauf erneut."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Fällt Symcon aus, gilt nach dem Ablauf der Strom, der in Easee für den Betrieb ohne Cloud hinterlegt ist – das kann volle Leistung sein."
-                },
                 {
                     "type": "NumberSpinner",
                     "name": "TimeToLive",
@@ -348,17 +324,18 @@
                     "suffix": "min",
                     "minimum": 0,
                     "maximum": 1440
+                },
+                {
+                    "type": "Label",
+                    "caption": "0 = kein Ablauf (empfohlen)."
                 }
             ]
         },
         {
             "type": "ExpansionPanel",
+            "name": "PollPanel",
             "caption": "Abfrageintervalle",
             "items": [
-                {
-                    "type": "Label",
-                    "caption": "Mit Push kommen die Werte sofort; die Abfrage ist dann nur eine Sicherheitsprüfung. Easee erlaubt 100 Statusabfragen je 5 Minuten (für das ganze Konto)."
-                },
                 {
                     "type": "NumberSpinner",
                     "name": "PollWithPush",
@@ -391,14 +368,6 @@
                     "type": "CheckBox",
                     "name": "LiveMeter",
                     "caption": "Zählerstand zwischen den Cloud-Updates fortschreiben"
-                },
-                {
-                    "type": "Label",
-                    "caption": "Die Easee-Cloud meldet den Zählerstand (Mr) nur etwa einmal pro Stunde – auch die Easee-App zeigt ihn so. Mit dem Häkchen rechnet das Modul dazwischen: letzter Cloud-Zählerstand + Energie, die die Wallbox seitdem für den Ladevorgang gemeldet hat (alle paar Minuten). Es wird nichts aus Leistung und Zeit geschätzt."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Der Wert läuft nie rückwärts. Liegt er beim nächsten Cloud-Wert etwas zu hoch, bleibt er kurz stehen, bis der echte Zählerstand ihn eingeholt hat. Ohne Häkchen wird der Cloud-Wert unverändert angezeigt (wie bisher)."
                 }
             ]
         },
@@ -411,14 +380,6 @@
                     "type": "CheckBox",
                     "name": "EmsInterface",
                     "caption": "Messwerte für das NRG-Stack EMS bereitstellen"
-                },
-                {
-                    "type": "Label",
-                    "caption": "An: Das NRG-Stack EMS (ab Version 0.110.0) findet die Wallbox selbst und liest Ladeleistung, Zählerstand, Status und „Fahrzeug verbunden“ mit. Es steuert die Wallbox nicht – das bleibt bei diesem Modul (Ziel-Ladeleistung)."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Zeigt das Modul die Leistung in kW an, kommt die Variable „Ladeleistung (W)“ dazu. Solange der Schalter an und die Steuerung freigegeben ist, fragt das Modul die Cloud spätestens alle 5 Minuten ab, damit die Werte nie älter als 10 Minuten sind. Ohne freigegebene Steuerung kommen die Werte nur per Push."
                 }
             ]
         },
@@ -429,7 +390,7 @@
             "items": [
                 {
                     "type": "Label",
-                    "caption": "Angehakte Variablen werden angelegt. Ohne Haken wird die Variable beim Übernehmen gelöscht – außer sie wird archiviert oder eine eingeschaltete Funktion braucht sie (Spalte „Hinweis“). Die wichtigsten Variablen (Vorgabe, Zustand, Leistung, Zählerstand, Status, Online) sind immer da und stehen nicht in der Liste."
+                    "caption": "Ohne Haken wird die Variable beim Übernehmen gelöscht (außer sie wird archiviert oder benötigt)."
                 },
                 {
                     "type": "RowLayout",

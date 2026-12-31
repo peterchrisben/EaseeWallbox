@@ -39,6 +39,22 @@ function checkElements($node, string $file, array &$errors): void
 }
 
 $errors = [];
+
+// Hilfe: jede Sprungmarke muss im README stehen, jeder Bereich im Formular vorhanden sein
+require_once dirname(__DIR__) . '/libs/EaseeHelp.php';
+$readme = (string) file_get_contents(dirname(__DIR__) . '/README.md');
+foreach (['EaseeWallbox' => EaseeHelp::WALLBOX, 'EaseeCloud' => EaseeHelp::CLOUD, 'EaseeEqualizer' => EaseeHelp::EQUALIZER] as $module => $texts) {
+    $form = (string) file_get_contents(dirname(__DIR__) . '/' . $module . '/form.json');
+    foreach ($texts as $panel => $text) {
+        if (strpos($readme, '<a id="' . $text[2] . '"></a>') === false) {
+            $errors[] = $module . ': Sprungmarke „' . $text[2] . '“ fehlt im README';
+        }
+        if (strpos($form, '"name": "' . $panel . '"') === false) {
+            $errors[] = $module . ': Bereich „' . $panel . '“ fehlt in form.json';
+        }
+    }
+}
+
 $files = glob(dirname(__DIR__) . '/*/form.json');
 foreach ($files as $file) {
     $form = json_decode((string) file_get_contents($file), true);
@@ -50,8 +66,8 @@ foreach ($files as $file) {
 }
 
 if ($errors !== []) {
-    echo "FEHLER – Beschriftungen über " . MAX_CAPTION . " Zeichen:\n" . implode("\n", $errors) . "\n";
+    echo "FEHLER:\n" . implode("\n", $errors) . "\n";
     exit(1);
 }
-echo 'OK – ' . count($files) . ' Formulare geprüft, alle Beschriftungen von Eingabefeldern höchstens ' . MAX_CAPTION . " Zeichen.\n";
+echo 'OK – ' . count($files) . ' Formulare geprüft, alle Beschriftungen von Eingabefeldern höchstens ' . MAX_CAPTION . " Zeichen, Hilfe vollständig.\n";
 exit(0);

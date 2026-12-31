@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/EaseeVersion.php';
 require_once __DIR__ . '/../libs/EaseeForm.php';
+require_once __DIR__ . '/../libs/EaseeHelp.php';
 require_once __DIR__ . '/../libs/EaseeKNX.php';
 
 /**
@@ -154,6 +155,7 @@ class EaseeEqualizer extends IPSModule
             'expanded' => $id === '' || $status === 201
         ]);
         $form = EaseeForm::Set($form, 'Overview', ['caption' => $this->OverviewLine($id, $status)]);
+        $form = EaseeHelp::Append($form, EaseeHelp::EQUALIZER);
         return json_encode(EaseeVersion::Append($form));
     }
 

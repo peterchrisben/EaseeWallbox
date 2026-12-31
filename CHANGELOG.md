@@ -2,6 +2,19 @@
 
 ## Version 1.1
 
+### Build 34 (31.12.2026)
+
+#### Neu
+- **„Hilfe zu diesem Abschnitt“** in jedem Bereich aller drei Instanzen: kurze Erklärungen zu den Feldern und ein Knopf zur passenden Stelle in der Doku. Ab Werk zugeklappt.
+
+#### Geändert
+- Formulare aufgeräumt: Die langen Erklärtexte stehen jetzt in der Hilfe und in der Doku. Wichtige Hinweise bleiben sichtbar.
+- Easee Cloud: „Push neu verbinden“ und der Push-Verlauf stehen zusammen im Bereich „Push“. Der Titel zeigt den Zustand, bei einer Störung ist der Bereich offen.
+- **Kurze Aussetzer der Easee-Cloud fallen seltener auf:** Das Modul erneuert das Zugangs-Token früher (etwa 15 statt 5 Minuten vor dem Ablauf). Antwortet Easee dabei nicht, wird das alte Token weiter benutzt und es nach einer Minute wieder versucht. Bisher wurde es sofort verworfen und eine neue Anmeldung war nötig.
+
+#### Dokumentation
+- README: Schutzlogik mit Standardwerten, eigener Abschnitt „Ablaufzeit der Vorgabe“, Sprungmarken für die Hilfe.
+
 ### Build 33 (31.12.2026)
 
 #### Neu
