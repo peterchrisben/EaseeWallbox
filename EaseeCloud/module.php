@@ -24,6 +24,12 @@ class EaseeCloud extends IPSModule
     private const OBS_LIMIT = 90;
     private const OBS_WINDOW = 300;
 
+    /** Push bleibt weg: nach dieser Zeit komplett neu aufsetzen (wie „Push neu verbinden“), danach in wachsenden Abständen, Sekunden */
+    private const PUSH_RECOVER = [900, 1800, 3600, 7200];
+
+    /** Push-Verlauf im Formular: so viele Einträge merken */
+    private const PUSH_LOG_MAX = 25;
+
     public function Create()
     {
         parent::Create();
@@ -50,6 +56,11 @@ class EaseeCloud extends IPSModule
         $this->RegisterAttributeInteger('PushFailures', 0);    // fehlgeschlagene Versuche seit der letzten Verbindung
         $this->RegisterAttributeBoolean('PushAlarm', false);   // Fehlermeldung für diesen Ausfall schon geschrieben
         $this->RegisterAttributeBoolean('PushOutage', false);  // Verbindungsfehler im Log (eigener oder vom WebSocket Client) → grüne Meldung beim Wiederverbinden
+
+        // Build 33: hartnäckiger Ausfall – Anzahl der Neustarts und Zeitpunkt des nächsten
+        $this->RegisterAttributeInteger('PushRecoverCount', 0);
+        $this->RegisterAttributeInteger('PushRecoverNext', 0);
+        $this->RegisterAttributeString('PushLog', '[]');       // Verlauf für die Fehlersuche: [{first, last, count, text}]
 
         $this->RegisterTimer('TokenTimer', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TokenTimer", 0);');
         $this->RegisterTimer('PushConnect', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "PushConnect", 0);');
@@ -93,7 +104,7 @@ class EaseeCloud extends IPSModule
         if ($user === '' || $this->ReadPropertyString('Password') === '') {
             $this->SetTimerInterval('TokenTimer', 0);
             $this->SetTimerInterval('PushConnect', 0);
-            $this->DeactivateParent();
+            $this->DeactivateParent(true);
             $this->ResetPushMonitor();
             $this->SetStatus(104);
             return;
@@ -104,7 +115,7 @@ class EaseeCloud extends IPSModule
             $this->SetTimerInterval('PushConnect', 2000);
         } else {
             $this->SetTimerInterval('PushConnect', 0);
-            $this->DeactivateParent();
+            $this->DeactivateParent(true);
             $this->ResetPushMonitor();
         }
         // Anmeldung gleich prüfen, damit der Status stimmt
@@ -117,6 +128,7 @@ class EaseeCloud extends IPSModule
     {
         $form = json_decode((string) file_get_contents(__DIR__ . '/form.json'), true);
         $form = $this->OverviewForm(is_array($form) ? $form : []);
+        $form = EaseeForm::Set($form, 'PushLogList', ['values' => $this->PushLogRows()]);
         return json_encode(EaseeVersion::Append($form));
     }
 
@@ -263,14 +275,8 @@ class EaseeCloud extends IPSModule
     /** Baut die Push-Verbindung neu auf. */
     public function ReconnectPush(): bool
     {
-        $this->WriteAttributeInteger('PushBlockedUntil', 0);
-        $this->WriteAttributeInteger('PushBackoff', 0);
-        $this->WriteAttributeInteger('PushMode', 0);
-        $this->SetBuffer('HandshakePending', '0');
-        $this->SetTimerInterval('PushWatchdog', 0);
-        $this->SetPushConnected(false);
-        $this->DeactivateParent();
-        $this->SetTimerInterval('PushConnect', 2000);
+        $this->PushLog('Von Hand neu verbunden');
+        $this->RestartPush();
         return true;
     }
 
@@ -588,6 +594,60 @@ class EaseeCloud extends IPSModule
     // Push (SignalR über WebSocket Client)
     // ---------------------------------------------------------------------
 
+    /** Push komplett neu aufsetzen: Sperr- und Wartezeit löschen, wieder mit der direkten Verbindung beginnen. */
+    private function RestartPush(): void
+    {
+        $this->WriteAttributeInteger('PushBlockedUntil', 0);
+        $this->WriteAttributeInteger('PushBackoff', 0);
+        $this->WriteAttributeInteger('PushMode', 0);
+        $this->SetBuffer('HandshakePending', '0');
+        $this->SetTimerInterval('PushWatchdog', 0);
+        $this->SetPushConnected(false);
+        $this->DeactivateParent();
+        $this->SetTimerInterval('PushConnect', 2000);
+    }
+
+    /**
+     * Push ist länger weg und die normalen Versuche helfen nicht: alles zurücksetzen wie mit „Push neu verbinden“
+     * und ein frisches Token holen. Rückgabe true = Neustart angestoßen.
+     */
+    private function RecoverPush(): bool
+    {
+        $now = time();
+        $since = $this->ReadAttributeInteger('PushDownSince');
+        if ($since === 0 || $now - $since < self::PUSH_RECOVER[0] || $now < $this->ReadAttributeInteger('PushRecoverNext')) {
+            return false;
+        }
+        if ($this->ReadAttributeInteger('BlockedUntil') > $now || $this->ReadAttributeInteger('LoginBlockedUntil') > $now) {
+            return false; // Easee bremst uns gerade – nicht zusätzlich anfragen
+        }
+        $count = $this->ReadAttributeInteger('PushRecoverCount') + 1;
+        $wait = self::PUSH_RECOVER[min($count, count(self::PUSH_RECOVER) - 1)];
+        $this->WriteAttributeInteger('PushRecoverCount', $count);
+        $this->WriteAttributeInteger('PushRecoverNext', $now + $wait);
+        $this->PushLog('Push seit ' . intdiv($now - $since, 60) . ' min getrennt – Verbindung wird komplett neu aufgesetzt');
+        $this->RenewToken();
+        $this->RestartPush();
+        return true;
+    }
+
+    /** Token vorzeitig erneuern. Klappt das wegen einer Störung nicht, bleibt das bisherige gültig. */
+    private function RenewToken(): void
+    {
+        $token = $this->ReadAttributeString('AccessToken');
+        $refresh = $this->ReadAttributeString('RefreshToken');
+        if ($token === '' || $refresh === '') {
+            return; // GetToken() meldet sich beim nächsten Versuch neu an
+        }
+        $res = $this->Http('POST', self::API . '/api/accounts/refresh_token', ['accessToken' => $token, 'refreshToken' => $refresh], '');
+        if ($res['code'] >= 200 && $res['code'] < 300 && $this->StoreTokens($res['body'])) {
+            $this->SendDebug('Token', 'Access-Token vorzeitig erneuert', 0);
+        } elseif (in_array($res['code'], [400, 401, 403], true)) {
+            $this->SendDebug('Token', 'Vorzeitige Erneuerung abgelehnt (HTTP ' . $res['code'] . '), neue Anmeldung', 0);
+            $this->ClearTokens();
+        }
+    }
+
     private function PushConnect(): void
     {
         if (!$this->ReadPropertyBoolean('UsePush')) {
@@ -626,6 +686,7 @@ class EaseeCloud extends IPSModule
         $this->SetBuffer('RxBuffer', '');
         $this->SetBuffer('PushOk', '0');
         $this->SetBuffer('HandshakePending', '1');
+        $this->SetBuffer('PushTryStart', (string) time());
         // Immer übernehmen (auch bei gleicher Adresse): baut die Verbindung sauber neu auf
         $this->ConfigureParent($parentID, $config, ['URL' => $url, 'VerifyCertificate' => true, 'Active' => true], true);
         $this->SendDebug('Push', 'WebSocket wird verbunden (' . ($this->ReadAttributeInteger('PushMode') === 0 ? 'direkt' : 'mit Aushandlung') . ')', 0);
@@ -655,13 +716,16 @@ class EaseeCloud extends IPSModule
         if ($this->IsBlackhole($res) || ($res['code'] >= 300 && $res['code'] < 400)) {
             $this->WriteAttributeInteger('PushBlockedUntil', $now + 3600);
             $this->WriteAttributeInteger('PushMode', 0);
-            $this->SetError('Push nicht verfügbar (Umleitung/Sperre). Weiter per Abfrage, neuer Versuch in 60 min.');
+            $this->SetError('Push nicht verfügbar (Umleitung/Sperre, HTTP ' . $res['code'] . '). Weiter per Abfrage, neuer Versuch in 60 min.');
             $this->SetTimerInterval('PushConnect', 3605 * 1000);
             return '';
         }
         $neg = json_decode($res['body'], true);
         if ($res['code'] !== 200 || !is_array($neg)) {
             $this->SetError('Push: Aushandlung fehlgeschlagen (HTTP ' . $res['code'] . ')');
+            if ($res['code'] === 401) {
+                $this->WriteAttributeInteger('TokenExpires', 0); // Token wird nicht mehr angenommen → vor dem nächsten Versuch erneuern
+            }
             $this->SchedulePushRetry();
             return '';
         }
@@ -701,7 +765,7 @@ class EaseeCloud extends IPSModule
             if ($tries < 10) {
                 $this->SetTimerInterval('PushHandshake', 3000);
             } else {
-                $this->SetError('Push: WebSocket verbindet nicht');
+                $this->SetError('Push: WebSocket verbindet nicht (' . ($this->ReadAttributeInteger('PushMode') === 0 ? 'direkt' : 'mit Aushandlung') . ', Status ' . IPS_GetInstance($parentID)['InstanceStatus'] . ')');
                 $this->SchedulePushRetry();
             }
             return;
@@ -771,6 +835,7 @@ class EaseeCloud extends IPSModule
                 break;
             case 7: // Close
                 $this->SendDebug('Push', 'Server hat die Verbindung geschlossen: ' . ($data['error'] ?? ''), 0);
+                $this->PushLog('Verbindung vom Server geschlossen' . (!empty($data['error']) ? ': ' . $data['error'] : ''));
                 $this->SetPushConnected(false);
                 $this->SchedulePushRetry();
                 break;
@@ -786,6 +851,7 @@ class EaseeCloud extends IPSModule
         $last = (int) $this->GetBuffer('LastPushRx');
         if (time() - $last > 60) {
             $this->SendDebug('Push', 'Keine Daten seit 60 s – neu verbinden', 0);
+            $this->PushLog('Keine Daten seit 60 s (Verbindung ' . ($this->GetBuffer('PushConnected') === '1' ? 'stand' : 'im Aufbau') . ') – neu verbinden');
             $this->SetPushConnected(false);
             $this->SchedulePushRetry();
             return;
@@ -857,7 +923,13 @@ class EaseeCloud extends IPSModule
             return;
         }
         $pending = $this->GetBuffer('HandshakePending') === '1';
-        $stuck = $pending && time() - (int) $this->GetBuffer('LastPushRx') > 120;
+        // Ab Beginn dieses Versuchs zählen: LastPushRx stammt bei einem Ausfall noch von der alten Verbindung,
+        // damit wurde bis Build 32 auch ein gerade laufender Versuch als „hängt“ abgebrochen
+        $stuck = $pending && time() - (int) $this->GetBuffer('PushTryStart') > 120;
+        if ((!$pending || $stuck) && $this->RecoverPush()) {
+            $this->CheckPushAlarm();
+            return;
+        }
         if ($stuck) {
             $this->SetError('Push: Verbindungsaufbau hängt – neuer Versuch');
             $this->SchedulePushRetry();
@@ -904,6 +976,43 @@ class EaseeCloud extends IPSModule
         $this->WriteAttributeInteger('PushDownSince', 0);
         $this->WriteAttributeInteger('PushFailures', 0);
         $this->WriteAttributeBoolean('PushAlarm', false);
+        $this->WriteAttributeInteger('PushRecoverCount', 0);
+        $this->WriteAttributeInteger('PushRecoverNext', 0);
+    }
+
+    /**
+     * Push-Verlauf für die Fehlersuche. „Letzter Fehler“ zeigt nur den neuesten Eintrag; hier bleibt auch
+     * der Anfang eines Ausfalls stehen. Wiederholungen werden gezählt statt neu angehängt.
+     */
+    private function PushLog(string $text): void
+    {
+        $log = json_decode($this->ReadAttributeString('PushLog'), true) ?: [];
+        $text = mb_substr(preg_replace('/((?:access_token|id)=)[^&\s]+/', '$1***', $text), 0, 200);
+        $now = time();
+        // Nur bis zum letzten „Verbunden“ zurück suchen – jeder Ausfall bekommt eigene Einträge
+        for ($i = count($log) - 1; $i >= 0 && $log[$i]['text'] !== 'Verbunden'; $i--) {
+            if ($log[$i]['text'] === $text) {
+                $log[$i]['last'] = $now;
+                $log[$i]['count']++;
+                $this->WriteAttributeString('PushLog', json_encode($log));
+                return;
+            }
+        }
+        $log[] = ['first' => $now, 'last' => $now, 'count' => 1, 'text' => $text];
+        $this->WriteAttributeString('PushLog', json_encode(array_slice($log, -self::PUSH_LOG_MAX)));
+    }
+
+    /** Zeilen für die Liste „Push-Verlauf“ im Formular, neueste oben. */
+    private function PushLogRows(): array
+    {
+        $rows = [];
+        foreach (array_reverse(json_decode($this->ReadAttributeString('PushLog'), true) ?: []) as $e) {
+            $rows[] = [
+                'Time' => date('d.m. H:i:s', (int) $e['first']),
+                'Text' => $e['text'] . ((int) $e['count'] > 1 ? ' (' . $e['count'] . '-mal, zuletzt ' . date('d.m. H:i:s', (int) $e['last']) . ')' : '')
+            ];
+        }
+        return $rows;
     }
 
     private function AddSubscription(string $chargerID): void
@@ -966,6 +1075,7 @@ class EaseeCloud extends IPSModule
                 $this->SetError('Push wieder verbunden (getrennt seit ' . ($since > 0 ? date('d.m. H:i', $since) : '?') . ')');
             }
             $this->ResetPushMonitor();
+            $this->PushLog('Verbunden');
             $this->SetBuffer('PushUpSince', (string) time()); // für die Überblickszeile
         } elseif (!$connected && $old && $this->ReadAttributeInteger('PushDownSince') === 0) {
             $this->WriteAttributeInteger('PushDownSince', time());
@@ -984,7 +1094,11 @@ class EaseeCloud extends IPSModule
         }
     }
 
-    private function DeactivateParent(): void
+    /**
+     * WebSocket Client ausschalten. Die Adresse bleibt stehen (der nächste Versuch setzt sie neu) – gelöscht wird sie
+     * nur, wenn Push ausgeschaltet ist oder die Zugangsdaten fehlen, weil sie das Zugangs-Token enthält.
+     */
+    private function DeactivateParent(bool $clear = false): void
     {
         $parentID = $this->GetParentID();
         if ($parentID === 0) {
@@ -994,7 +1108,7 @@ class EaseeCloud extends IPSModule
         if (!is_array($config) || !array_key_exists('Active', $config)) {
             return;
         }
-        $this->ConfigureParent($parentID, $config, ['Active' => false, 'URL' => '']);
+        $this->ConfigureParent($parentID, $config, $clear ? ['Active' => false, 'URL' => ''] : ['Active' => false]);
     }
 
     /**
@@ -1068,6 +1182,12 @@ class EaseeCloud extends IPSModule
     private function SetError(string $text): void
     {
         $this->SendDebug('Fehler', $text, 0);
+        if (strpos($text, 'Push') === 0 && strpos($text, 'Push wieder verbunden') !== 0 && strpos($text, 'Push getrennt seit') !== 0) {
+            $this->PushLog($text);
+        } elseif (strpos($text, 'Anmeldung') === 0 || strpos($text, 'Easee blockiert') === 0) {
+            // Ohne Wartezeit im Text, damit Wiederholungen zusammengefasst werden
+            $this->PushLog(preg_replace('/,? ?\.? ?[Nn]ächster Versuch in \d+ s/', '', $text));
+        }
         if (@$this->GetIDForIdent('LastError') > 0) {
             $this->SetValue('LastError', date('d.m. H:i:s') . ' ' . $text);
         }

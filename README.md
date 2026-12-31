@@ -5,7 +5,7 @@ Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energieman
 
 Entwickelt und getestet mit einer Easee Home. Mit **Easee Charge** hat ein Nutzer die Anzeige bestätigt, das Steuern ist dort noch ungetestet.
 
-**Aktuelle Version:** 1.1 (Build 32, 23.12.2026)
+**Aktuelle Version:** 1.1 (Build 33, 31.12.2026)
 
 ## Warum Cloud?
 
@@ -219,6 +219,9 @@ Die Werte kommen über SignalR (WebSocket). Das Modul verbindet sich zuerst **di
 **Überwachung (seit Build 11):**
 - Fällt die Verbindung aus (Server trennt, Netzwerk weg, WebSocket Client meldet einen Fehler), verbindet das Modul automatisch neu – erst nach 10 s, dann mit wachsender Wartezeit bis 5 min, unbegrenzt oft.
 - Zusätzlich prüft das Modul alle 5 min, ob Push laufen soll, aber weder verbunden noch ein Versuch geplant ist, und stößt dann einen neuen Versuch an.
+- Bleibt Push **länger als 15 min** weg, setzt das Modul die Verbindung komplett neu auf – wie mit dem Button „Push neu verbinden“, dazu mit einem frischen Zugangs-Token. Danach wieder nach 30 min, 1 h und dann alle 2 h.
+- Unten in der Cloud-Instanz zeigt **„Push-Verlauf“** die letzten Verbindungen und Fehler mit Uhrzeit. Bei Problemen hilft ein Screenshot davon am meisten.
+- Den WebSocket Client nicht von Hand einschalten oder ändern: Adresse und „Aktiv“ setzt das Modul selbst.
 - Nach **3 Fehlversuchen in Folge oder 10 min ohne Verbindung** steht eine **Fehlermeldung (rot) im Symcon-Log** und in „Letzter Fehler“ – einmal pro Ausfall. Ist die Verbindung wieder da, folgt eine **Erledigt-Meldung** „Push-Verbindung wieder hergestellt – alles läuft wieder“ – auch nach kürzeren Abbrüchen, bei denen der WebSocket Client selbst einen Fehler ins Log geschrieben hat.
 - Allgemein gilt: Auf jede Warnung oder Fehlermeldung des Moduls im Symcon-Log folgt eine Erledigt-Meldung, sobald wieder alles passt (z. B. „Wallbox folgt wieder der Vorgabe“, „Wallbox lädt wieder“). Sie erscheint als **Benachrichtigung** (lila) im Statusprotokoll der Konsole – grün einfärben können Module dort nicht.
 - In der Zwischenzeit kommen die Werte per Abfrage (lädt: alle 30 s), die Regelung läuft also weiter.
@@ -273,7 +276,7 @@ Die Befehle an die Wallbox wirken nur mit freigegebener Steuerung. `EASEE_SetCha
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 32) vom 23.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 33) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 ## Gut zu wissen
 

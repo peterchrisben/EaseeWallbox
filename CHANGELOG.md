@@ -2,6 +2,23 @@
 
 ## Version 1.1
 
+### Build 33 (31.12.2026)
+
+#### Neu
+- **Push-Verlauf** in der Easee Cloud (zugeklappt, ganz unten): die letzten Verbindungen und Fehler mit Uhrzeit. Auch der Anfang eines Ausfalls bleibt damit sichtbar.
+
+#### Behoben
+- **Push kam nach einem Abbruch manchmal nicht von selbst zurück**, erst nach „Push neu verbinden“:
+  - Die Überwachung konnte einen gerade laufenden Verbindungsversuch abbrechen, weil sie ihn für hängengeblieben hielt.
+  - Ist Push länger als 15 Minuten weg, setzt das Modul die Verbindung jetzt selbst komplett neu auf, wie der Button „Push neu verbinden“, und holt dabei ein frisches Zugangs-Token. Danach in wachsenden Abständen (30 min, 1 h, 2 h).
+  - Lehnt Easee beim Aushandeln der Verbindung das Token ab, wird es vor dem nächsten Versuch erneuert.
+
+#### Geändert
+- Bei einem Abbruch bleibt die Adresse im WebSocket Client stehen (bisher wurde das Feld geleert). Gelöscht wird sie nur noch, wenn Push ausgeschaltet ist oder die Zugangsdaten fehlen.
+
+#### Dokumentation
+- README: Abschnitt „Push“ ergänzt.
+
 ### Build 32 (23.12.2026)
 
 #### Geändert
