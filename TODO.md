@@ -58,6 +58,7 @@
 - ✔ 07.11.2026: Phasenwechsel ohne Modul-Pause – die Easee pausiert in beide Richtungen selbst, Auto lädt weiter (→ Build 16).
 - Build 16: Meldung „Phasenwechsel 1 → 3 / 3 → 1“ in „Letzter Befehl“ und im Symcon-Log (abschaltbar) bei der nächsten PV-Ladung prüfen.
 - Build 31: Steuerung bei Vorgabe 0 kW mit angestecktem Auto ausschalten – lädt das Auto danach voll, und mit welcher Leistung nach der 1 Minute Ablaufzeit (laut Easee gilt dann `offlineMaxCircuitCurrent`)?
+- Build 35: Update oder „Push neu verbinden“ während des Ladens – der Zählerstand darf nicht springen (Debug „Zählerstand“).
 
 ## Offene Fragen
 - Wer setzt die Ladestrom-Freigabe der Wallbox (Observation 48) auf 0?

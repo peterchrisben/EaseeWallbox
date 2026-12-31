@@ -54,7 +54,8 @@ final class EaseeHelp
         'PollPanel' => ['Normalerweise nichts ändern: Die Werte kommen per Push von selbst.', [
             'Mit Push'                  => 'Die Abfrage ist dann nur eine Kontrolle.',
             'Ohne Push'                 => 'Nur wichtig, wenn Push ausgeschaltet oder gestört ist. Easee erlaubt 100 Abfragen in 5 Minuten für das ganze Konto.',
-            'Zählerstand fortschreiben' => 'Easee meldet den Zählerstand nur etwa stündlich. Dazwischen zählt das Modul die Energie des Ladevorgangs dazu.'
+            'Zählerstand fortschreiben' => 'Easee meldet den Zählerstand nur etwa stündlich. Dazwischen zählt das Modul die Energie des Ladevorgangs dazu.',
+            'Zählerstand auf Easee-Wert setzen' => 'Nur nötig, wenn zu viel angezeigt wird. Ohne den Knopf bleibt der Zählerstand stehen, bis Easee ihn eingeholt hat.'
         ], 'hilfe-abfragen'],
         'EmsPanel' => ['Nur nötig, wenn das NRG-Stack EMS benutzt wird (ab Version 0.110.0).', [
             'Was es liest'         => 'Ladeleistung, Zählerstand, Status und ob ein Auto angesteckt ist. Es steuert die Wallbox nicht.',

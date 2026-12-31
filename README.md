@@ -5,7 +5,7 @@ Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energieman
 
 Entwickelt und getestet mit einer Easee Home. Mit **Easee Charge** hat ein Nutzer die Anzeige bestätigt, das Steuern ist dort noch ungetestet.
 
-**Aktuelle Version:** 1.1 (Build 34, 31.12.2026)
+**Aktuelle Version:** 1.1 (Build 35, 31.12.2026)
 
 ## Warum Cloud?
 
@@ -120,9 +120,11 @@ Mit der Einstellung **„Zählerstand zwischen den Cloud-Updates fortschreiben�
 `Zählerstand = letzter Cloud-Zählerstand + (Energie Ladevorgang jetzt − Energie Ladevorgang beim Cloud-Zählerstand)`
 
 - Beide Werte stammen aus demselben Messwerk der Wallbox; es wird nichts aus Leistung und Zeit geschätzt. Die Abweichung ist nur Rundung und Zeitversatz.
-- Beginnt die Wallbox einen neuen Ladevorgang (Energie springt auf 0, z. B. nach einer Pause), wird der bisherige Zuwachs in die Basis übernommen – kein Sprung.
-- Der Wert läuft **nie rückwärts**. Liegt er beim nächsten Cloud-Wert etwas zu hoch, bleibt er so lange stehen, bis der echte Zählerstand ihn eingeholt hat. Ein Fehler kann sich nicht aufsummieren, er ist auf eine Stunde begrenzt und danach weg.
-- Im Debug zeigt „Zählerstand“ jeden Cloud-Wert und jeden Neustart des Ladevorgangs – so lässt sich prüfen, wie nah die Fortschreibung am echten Wert liegt.
+- **Geht die Energie des Ladevorgangs zurück**, bleibt der Zählerstand zunächst stehen. Kommt der alte Wert wieder, war es nur ein Aussetzer oder ein verspäteter älterer Wert. Steigen die Werte von unten neu an, ist es ein neuer Ladevorgang, und der Zuwachs wird nachgetragen. (Bis Build 34 galt jeder Rückgang als neuer Ladevorgang, dadurch konnte Energie doppelt gezählt werden.)
+- Sprünge, die in der vergangenen Zeit nicht geladen worden sein können, zählen erst mit dem nächsten Cloud-Wert.
+- Der Wert läuft **nie rückwärts**. Liegt er beim nächsten Cloud-Wert zu hoch, bleibt er so lange stehen, bis der echte Zählerstand ihn eingeholt hat.
+- **Zu hoher Zählerstand:** Im Bereich „Abfrageintervalle“ stehen der angezeigte Zählerstand und der letzte Wert von Easee nebeneinander. Der Button **„Zählerstand auf Easee-Wert setzen“** korrigiert ihn sofort. Der Zählerstand sinkt dabei – Archiv und nachgelagerte Zähler sehen diesen Sprung. Schon archivierte Werte ändert das Modul nicht.
+- Im Debug zeigt „Zählerstand“ jeden Cloud-Wert und jeden Rückgang des Ladevorgangs mit Herkunft (Push oder Abfrage), Zeit und Zustand der Push-Verbindung – so lässt sich prüfen, wie nah die Fortschreibung am echten Wert liegt.
 - **Ohne Häkchen** wird der Cloud-Wert unverändert angezeigt (Verhalten bis Build 14). Wer einen eigenen Zähler an der Wallbox hat, braucht die Fortschreibung nicht.
 
 <a id="hilfe-ems"></a>
@@ -310,7 +312,7 @@ Die Befehle an die Wallbox wirken nur mit freigegebener Steuerung. `EASEE_SetCha
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 34) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 35) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 <a id="hilfe-ablaufzeit"></a>
 

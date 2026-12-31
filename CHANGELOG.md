@@ -2,6 +2,22 @@
 
 ## Version 1.1
 
+### Build 35 (31.12.2026)
+
+#### Behoben
+- **Zählerstand zählte einen Ladevorgang doppelt:** Ging die „Energie Ladevorgang“ kurz zurück – ein Aussetzer oder ein etwas älterer Wert, z. B. nach dem Neuverbinden oder einem Update während des Ladens –, hielt das Modul das für einen neuen Ladevorgang. Jetzt wartet es ab, bis klar ist, was es war. Bei einem echten neuen Ladevorgang geht keine Energie verloren.
+- **Zählerstand blieb während des Ladens stehen und sprang dann:** Die Kontrollabfrage liefert den letzten Cloud-Zählerstand noch einmal. Das Modul rechnete danach wieder von diesem alten Stand aus. Jetzt wird eine wiederholte Meldung erkannt.
+- Verspätete ältere Werte von „Energie Ladevorgang“ und Zählerstand werden anhand der Uhrzeit von Easee übergangen.
+- Sprünge, die in der Zeit nicht geladen worden sein können, zählen erst mit dem nächsten Cloud-Wert.
+- Wird die Fortschreibung aus- und wieder eingeschaltet, kommt ein alter, zu hoher Zählerstand nicht zurück. Bei einer anderen Seriennummer beginnt der Zählerstand neu.
+
+#### Neu
+- Bereich „Abfrageintervalle“: Anzeige von Zählerstand und letztem Easee-Wert, dazu der Button **„Zählerstand auf Easee-Wert setzen“**, falls zu viel angezeigt wird.
+- Debug „Zählerstand“ zeigt bei jedem Rückgang Herkunft, Zeit, Status und Push-Verbindung.
+
+#### Dokumentation
+- README: Abschnitt „Zählerstand fortschreiben“ berichtigt und ergänzt.
+
 ### Build 34 (31.12.2026)
 
 #### Neu

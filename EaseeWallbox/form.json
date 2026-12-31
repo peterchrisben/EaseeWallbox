@@ -368,6 +368,17 @@
                     "type": "CheckBox",
                     "name": "LiveMeter",
                     "caption": "Zählerstand zwischen den Cloud-Updates fortschreiben"
+                },
+                {
+                    "type": "Label",
+                    "name": "MeterInfo",
+                    "caption": ""
+                },
+                {
+                    "type": "Button",
+                    "caption": "Zählerstand auf Easee-Wert setzen",
+                    "confirm": "Der Zählerstand springt auf den richtigen Wert, dabei kann er sinken. Archiv und nachgelagerte Zähler sehen diesen Sprung. Fortfahren?",
+                    "onClick": "IPS_RequestAction($id, \"MeterReset\", 0);"
                 }
             ]
         },

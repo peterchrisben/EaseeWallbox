@@ -8,6 +8,7 @@ require_once __DIR__ . '/../libs/EaseeConnector.php'; // Connector: Schnittstell
 require_once __DIR__ . '/../libs/EaseeVersion.php';
 require_once __DIR__ . '/../libs/EaseeForm.php';
 require_once __DIR__ . '/../libs/EaseeHelp.php';
+require_once __DIR__ . '/../libs/EaseeMeter.php';
 require_once __DIR__ . '/../libs/EaseeKNX.php';
 require_once __DIR__ . '/../libs/EaseeSelection.php'; // Variablen auswählen
 
@@ -137,7 +138,7 @@ class EaseeWallbox extends IPSModule
         $this->RegisterAttributeInteger('LastUnit', -1);
         $this->RegisterAttributeBoolean('Initialized', false);
         $this->RegisterAttributeBoolean('TargetKnown', false);
-        $this->RegisterAttributeString('Meter', '');           // Fortschreibung des Zählerstands: base, session, out // false = noch keine Vorgabe -> nichts senden, Wert der Wallbox übernehmen
+        $this->RegisterAttributeString('Meter', '');           // Fortschreibung des Zählerstands, siehe libs/EaseeMeter.php // false = noch keine Vorgabe -> nichts senden, Wert der Wallbox übernehmen
 
         $this->RegisterTimer('TimerRelease', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TimerRelease", 0);');
         $this->RegisterTimer('TimerInit', 0, 'IPS_RequestAction($_IPS[\'TARGET\'], "TimerInit", 0);');
@@ -203,6 +204,12 @@ class EaseeWallbox extends IPSModule
 
     public function RequestAction($Ident, $Value)
     {
+        if ($Ident === 'MeterReset') {
+            // Button im Bereich „Abfrageintervalle“, geht auch ohne freigegebene Steuerung (ändert nur die Anzeige)
+            $ok = $this->LiveMeter('reset');
+            $this->UpdateFormField('MeterInfo', 'caption', $ok ? $this->MeterInfo() : 'Noch kein Zählerstand von Easee bekannt. Er kommt spätestens nach etwa einer Stunde.');
+            return;
+        }
         if (!$this->IsActive()) {
             switch ($Ident) {
                 case 'TargetPower':
@@ -320,7 +327,7 @@ class EaseeWallbox extends IPSModule
         }
         switch ($data['Type'] ?? '') {
             case 'Observation':
-                $this->ApplyObservation((int) $data['ID'], $data['Value'] ?? null);
+                $this->ApplyObservation((int) $data['ID'], $data['Value'] ?? null, (string) ($data['Time'] ?? ''), 'Push');
                 $this->SetValue('LastUpdate', time());
                 $this->EmsSeen(); // EMS: letzter Kontakt
                 if (!$this->IsActive()) {
@@ -378,6 +385,7 @@ class EaseeWallbox extends IPSModule
         ]);
         $form = $this->SelectionForm($form); // Variablen auswählen: Liste füllen
         $form = $this->OverviewForm($form);  // Überblickszeile + Einrichtung
+        $form = EaseeForm::Set($form, 'MeterInfo', ['caption' => $this->MeterInfo()]);
         $form = EaseeHelp::Append($form, EaseeHelp::WALLBOX);
         return json_encode(EaseeVersion::Append($form));
     }
@@ -837,50 +845,87 @@ class EaseeWallbox extends IPSModule
     }
 
     /**
-     * Zählerstand (Mr) fortschreiben. Die Cloud liefert den echten Zählerstand (Obs 124) nur etwa stündlich,
-     * die Energie des Ladevorgangs (Obs 121) aber alle paar Minuten. Zwischen zwei echten Werten gilt:
-     *   Zählerstand = letzter echter Wert + (Energie Ladevorgang jetzt − Energie Ladevorgang beim echten Wert)
-     * Beginnt die Wallbox einen neuen Ladevorgang (Energie springt zurück), wird der bisherige Zuwachs
-     * in die Basis übernommen. Der Wert läuft nie rückwärts, damit nachgelagerte Zähler keine negativen
-     * Differenzen sehen; ein etwas zu hoher Schätzwert wird vom nächsten echten Wert eingeholt.
+     * Zählerstand (Mr) fortschreiben – Rechnung in libs/EaseeMeter.php.
+     * $kind: 'real' = Zählerstand der Cloud (Obs 124), 'session' = Energie des Ladevorgangs (Obs 121),
+     * 'unplugged' = Auto abgesteckt, 'reset' = Anzeige auf den richtigen Stand setzen (Button).
+     * Push und Abfrage können gleichzeitig ankommen, deshalb mit Sperre.
      */
-    private function LiveMeter(?float $real, ?float $session): void
+    private function LiveMeter(string $kind, float $value = 0.0, string $time = '', string $source = ''): bool
     {
-        if (!$this->ReadPropertyBoolean('LiveMeter')) {
-            if ($real !== null) {
-                $this->SetIfChanged('LifetimeEnergy', round($real, 3));
+        $lock = 'EASEE_Meter_' . $this->InstanceID;
+        if (!IPS_SemaphoreEnter($lock, 3000)) {
+            $this->SendDebug('Zählerstand', 'Gerade in Arbeit – Wert übergangen', 0);
+            return false;
+        }
+        try {
+            $old = $this->ReadAttributeString('Meter');
+            $m = EaseeMeter::Load($old, $this->ChargerID());
+            $now = time();
+            $log = [];
+            $live = $this->ReadPropertyBoolean('LiveMeter');
+            switch ($kind) {
+                case 'real':
+                    $m = EaseeMeter::Real($m, $value, EaseeMeter::Time($time, $now), $now, $log);
+                    if (!$live) {
+                        $m['out'] = (float) $m['real'];  // ohne Fortschreibung gilt der Cloud-Wert unverändert
+                    }
+                    break;
+                case 'session':
+                    $out = $m['out'];
+                    $m = EaseeMeter::Session($m, $value, EaseeMeter::Time($time, $now), $now, $log);
+                    if (!$live) {
+                        $m['out'] = $out;
+                    }
+                    break;
+                case 'unplugged':
+                    $m = EaseeMeter::Unplugged($m);
+                    break;
+                case 'reset':
+                    if ($m['real'] === null) {
+                        return false;
+                    }
+                    $before = (float) $m['out'];
+                    $m = $live ? EaseeMeter::Reset($m) : ['out' => (float) $m['real']] + $m;
+                    $log[] = sprintf('Von Hand gesetzt: %.3f → %.3f kWh', $before, $m['out']);
+                    break;
             }
-            return;
+            foreach ($log as $text) {
+                $this->SendDebug('Zählerstand', sprintf(
+                    '%s [%s%s, Status %d, Push %s]',
+                    $text,
+                    $source !== '' ? $source : 'Modul',
+                    $time !== '' ? ' ' . $time : '',
+                    $this->ReadAttributeInteger('LastOpMode'),
+                    $this->GetBuffer('PushConnected') === '1' ? 'verbunden' : 'getrennt'
+                ), 0);
+            }
+            $new = json_encode($m);
+            if ($new !== $old) {
+                $this->WriteAttributeString('Meter', $new);
+            }
+            if ($m['real'] !== null || $m['base'] !== null) {
+                $this->SetIfChanged('LifetimeEnergy', round((float) $m['out'], 3));
+            }
+            return true;
+        } finally {
+            IPS_SemaphoreLeave($lock);
         }
-        $m = json_decode($this->ReadAttributeString('Meter'), true);
-        if (!is_array($m)) {
-            $m = ['base' => null, 'session' => null, 'last' => null, 'out' => 0.0];
+    }
+
+    /** Formular: angezeigter Zählerstand und letzter Wert der Easee-Cloud nebeneinander */
+    private function MeterInfo(): string
+    {
+        $m = EaseeMeter::Load($this->ReadAttributeString('Meter'), $this->ChargerID());
+        if ($m['real'] === null) {
+            return 'Zählerstand: noch kein Wert von Easee seit dem letzten Update.';
         }
-        if ($session === null) {
-            $session = $m['last'];
-        }
-        if ($real !== null) {
-            $m['base'] = $real;
-            $m['session'] = $session;
-            $this->SendDebug('Zählerstand', sprintf('Cloud %.3f kWh', $real), 0);
-        } elseif ($m['base'] === null) {
-            return;                                      // noch kein echter Zählerstand bekannt
-        } elseif ($m['session'] === null) {
-            $m['session'] = $session;
-        } elseif ($session !== null && $session + 0.001 < (float) $m['last']) {
-            // neuer Ladevorgang: Zuwachs des alten in die Basis übernehmen
-            $m['base'] = (float) $m['base'] + ((float) $m['last'] - (float) $m['session']);
-            $m['session'] = 0.0;                         // der neue Ladevorgang zählt ab 0
-            $this->SendDebug('Zählerstand', sprintf('Ladevorgang neu, Basis jetzt %.3f kWh', $m['base']), 0);
-        }
-        $m['last'] = $session;
-        $estimate = (float) $m['base'];
-        if ($session !== null && $m['session'] !== null) {
-            $estimate += max(0.0, $session - (float) $m['session']);
-        }
-        $m['out'] = max((float) $m['out'], $estimate);
-        $this->WriteAttributeString('Meter', json_encode($m));
-        $this->SetIfChanged('LifetimeEnergy', round((float) $m['out'], 3));
+        $right = $this->ReadPropertyBoolean('LiveMeter') ? (float) EaseeMeter::Estimate($m) : (float) $m['real'];
+        $over = (float) $m['out'] - $right;
+        return EaseeForm::Join([
+            'Zählerstand ' . EaseeForm::Number((float) $m['out'], 2) . ' kWh',
+            'letzter Wert von Easee ' . EaseeForm::Number((float) $m['real'], 2) . ' kWh' . ((float) $m['realTime'] > 0 ? ' (' . EaseeForm::Time((int) $m['realTime']) . ')' : ''),
+            $over > 0.05 ? 'angezeigt werden ' . EaseeForm::Number($over, 2) . ' kWh zu viel' : ''
+        ]);
     }
 
     private function SetIfChanged(string $ident, $value): void
@@ -1129,10 +1174,10 @@ class EaseeWallbox extends IPSModule
             foreach ($list as $key => $obs) {
                 if (is_array($obs)) {
                     $obsID = (int) ($obs['id'] ?? ($obs['observationId'] ?? 0));
-                    $this->ApplyObservation($obsID, $obs['value'] ?? null);
+                    $this->ApplyObservation($obsID, $obs['value'] ?? null, (string) ($obs['timestamp'] ?? ''), 'Abfrage');
                 } elseif (is_numeric($key)) {
                     // Falls die Antwort als {"109": 3, ...} kommt
-                    $this->ApplyObservation((int) $key, $obs);
+                    $this->ApplyObservation((int) $key, $obs, '', 'Abfrage');
                 }
             }
         }
@@ -1163,7 +1208,7 @@ class EaseeWallbox extends IPSModule
         $this->SetTimerInterval('TimerPoll', max(10, $seconds) * 1000);
     }
 
-    private function ApplyObservation(int $id, $value): void
+    private function ApplyObservation(int $id, $value, string $time = '', string $source = ''): void
     {
         if ($value === null) {
             return;
@@ -1184,6 +1229,9 @@ class EaseeWallbox extends IPSModule
                 }
                 if ($old !== $mode) {
                     $this->SchedulePoll();
+                    if ($mode === 1) {
+                        $this->LiveMeter('unplugged');
+                    }
                 }
                 if ($mode === 3) {
                     $this->Guard();
@@ -1197,11 +1245,15 @@ class EaseeWallbox extends IPSModule
                 }
                 break;
             case 121:
-                $this->SetIfChanged('SessionEnergy', round((float) $value, 3));
-                $this->LiveMeter(null, (float) $value);
+                if (is_numeric($value)) {
+                    $this->SetIfChanged('SessionEnergy', round((float) $value, 3));
+                    $this->LiveMeter('session', (float) $value, $time, $source);
+                }
                 break;
             case 124:
-                $this->LiveMeter((float) $value, null);
+                if (is_numeric($value)) {
+                    $this->LiveMeter('real', (float) $value, $time, $source);
+                }
                 break;
             case 110:
                 $this->SetIfChanged('ActivePhases', EaseeCalc::PhasesFromOutputPhase((int) $value));
