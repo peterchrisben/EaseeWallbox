@@ -579,21 +579,25 @@ class EaseeWallbox extends IPSModule
     // Variablen
     // ---------------------------------------------------------------------
 
-    /** Beschreibung der Variablen für connect2KNX (JSON), '' = nichts anzubieten. */
+    /**
+     * Beschreibung der Variablen für connect2KNX (JSON), '' = nichts anzubieten.
+     * Die genauen Rollen einer Wallbox (charging_allowed, charge_power …) kennt connect2KNX ab Build 258 („Schnell einrichten“).
+     * Jede davon darf je Instanz nur einmal vorkommen – PowerW (NRG-Stack EMS) bleibt deshalb bei „power“.
+     */
     public function GetKNXDescription(): string
     {
         return $this->KNXDescription('Wallbox', [
-            'TargetPower'        => 'power',
-            'ChargingAllowed'    => 'switch',
-            'PhaseSelection'     => 'mode',
-            'Status'             => 'status',
-            'VehicleConnected'   => 'state',
-            'Charging'           => 'state',
-            'Power'              => 'power',
+            'TargetPower'        => 'charge_power_set',
+            'ChargingAllowed'    => 'charging_allowed',
+            'PhaseSelection'     => 'phase_select',
+            'Status'             => 'charge_status',
+            'VehicleConnected'   => 'vehicle_connected',
+            'Charging'           => 'charging',
+            'Power'              => 'charge_power',
             'PowerW'             => 'power',
-            'SessionEnergy'      => 'energy',
-            'LifetimeEnergy'     => 'energy',
-            'ActivePhases'       => 'number',
+            'SessionEnergy'      => 'session_energy',
+            'LifetimeEnergy'     => 'total_energy',
+            'ActivePhases'       => 'active_phases',
             'CurrentL1'          => 'current',
             'CurrentL2'          => 'current',
             'CurrentL3'          => 'current',
@@ -608,7 +612,7 @@ class EaseeWallbox extends IPSModule
             'ChargerCurrent'     => 'current',
             'ChargerEnabled'     => 'switch',
             'CableLockPermanent' => 'switch',
-            'CableLocked'        => 'state',
+            'CableLocked'        => 'cable_locked',
             'ChargerPhaseMode'   => 'status',
             'Online'             => 'state',
             'ErrorCode'          => 'number'

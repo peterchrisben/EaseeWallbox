@@ -5,7 +5,7 @@ Die Ladeleistung lässt sich von außen vorgeben (Skript, Ablaufplan, Energieman
 
 Entwickelt und getestet mit einer Easee Home. Mit **Easee Charge** hat ein Nutzer die Anzeige bestätigt, das Steuern ist dort noch ungetestet.
 
-**Aktuelle Version:** 1.1 (Build 35, 31.12.2026)
+**Aktuelle Version:** 1.1 (Build 36, 31.12.2026)
 
 ## Warum Cloud?
 
@@ -183,6 +183,7 @@ Wer einen Easee Equalizer hat, kann ihn als eigene Instanz **Easee Equalizer** a
 
 Wer [connect2KNX](https://github.com/peterchrisben/connect2KNX-Dokumentation) nutzt, kann dort eine Instanz **Easee Wallbox** oder **Easee Equalizer** auswählen. Beide beschreiben ihre Variablen selbst: connect2KNX schlägt gleich den passenden KNX-Datentyp vor und zeigt bei Zuständen wie „Status“, was die Zahlen bedeuten (z. B. 3 = Lädt). Nur die Gruppenadressen trägt man selbst ein.
 
+- Ab connect2KNX Build 258 gibt es für die Wallbox den Bereich **„Schnell einrichten“**: Laden erlaubt, Ladeleistung und Phasenwahl mit Adresse und Rückmeldung, darunter die Werte zur Anzeige.
 - Angeboten werden nur Variablen, die in der Instanz angelegt sind.
 - Steuern über KNX (Ziel-Ladeleistung, Laden erlaubt, Phasenwahl, Wallbox ein/aus, Kabelverriegelung) wirkt nur mit **freigegebener Steuerung**.
 - Ohne connect2KNX ändert sich nichts.
@@ -312,7 +313,7 @@ Die Befehle an die Wallbox wirken nur mit freigegebener Steuerung. `EASEE_SetCha
 
 Bei Problemen: Debug-Ausgabe der Cloud-Instanz (HTTP- und Push-Meldungen, Token werden nicht angezeigt).
 
-Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 35) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
+Ganz unten in jedem Instanz-Formular steht die installierte Version, z. B. „Easee Wallbox 1.1 (Build 36) vom 31.12.2026“. Daran sieht man, ob ein Update angekommen ist (Formular nach dem Update schließen und neu öffnen).
 
 <a id="hilfe-ablaufzeit"></a>
 

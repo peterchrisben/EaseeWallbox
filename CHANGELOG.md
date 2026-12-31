@@ -2,6 +2,12 @@
 
 ## Version 1.1
 
+### Build 36 (31.12.2026)
+
+#### Geändert
+- **connect2KNX:** Die Easee Wallbox nennt ihre wichtigsten Variablen jetzt genauer (z. B. „Ladeleistung vorgeben“ statt nur „Leistung“). connect2KNX zeigt damit ab Build 258 den Bereich „Schnell einrichten“ für die Wallbox. Ältere Fassungen von connect2KNX kennen diese Angaben nicht.
+- „Aktive Phasen“ schlägt connect2KNX dadurch mit einem anderen Datentyp vor (Zustand statt Zahl). Alle anderen Datentypen bleiben gleich.
+
 ### Build 35 (31.12.2026)
 
 #### Behoben
